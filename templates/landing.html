@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TaxSmart — AI Tax-Loss Harvesting</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-snap-type:y mandatory;overflow-y:scroll}
+body{font-family:'DM Sans',sans-serif;font-size:14px;background:var(--bg-base);color:var(--text-primary);transition:background .25s,color .25s;min-height:100vh}
+
+:root,[data-theme="dark"]{
+  --bg-base:#0a0f1e;
+  --bg-surface:#0d1424;
+  --bg-card:rgba(255,255,255,.03);
+  --bg-card-inner:rgba(255,255,255,.04);
+  --dash-bg:rgba(15,23,42,.7);
+  --dash-kpi:rgba(255,255,255,.03);
+  --dash-kpi-accent:rgba(6,255,165,.05);
+  --border:rgba(255,255,255,.07);
+  --border-hover:rgba(56,189,248,.3);
+  --border-accent:rgba(56,189,248,.15);
+  --text-primary:#f1f5f9;
+  --text-muted:#94a3b8;
+  --text-faint:#475569;
+  --accent:#38bdf8;
+  --accent-green:#06ffa5;
+  --accent-green2:#34d399;
+  --accent-red:#f87171;
+  --ticker-bg:#060b17;
+  --ticker-border:rgba(56,189,248,.12);
+  --why-bg-start:#0a0f1e;
+  --why-bg-end:#0d1424;
+  --cta-bg:#080d1a;
+  --shadow-dash:0 0 80px rgba(56,189,248,.06);
+  --tr:background .25s,border-color .25s,color .25s;
+}
+[data-theme="light"]{
+  --bg-base:#f8fafc;
+  --bg-surface:#f1f5f9;
+  --bg-card:rgba(0,0,0,.02);
+  --bg-card-inner:rgba(0,0,0,.03);
+  --dash-bg:rgba(255,255,255,.85);
+  --dash-kpi:rgba(0,0,0,.02);
+  --dash-kpi-accent:rgba(5,150,105,.05);
+  --border:rgba(0,0,0,.08);
+  --border-hover:rgba(2,132,199,.3);
+  --border-accent:rgba(2,132,199,.2);
+  --text-primary:#0f172a;
+  --text-muted:#475569;
+  --text-faint:#94a3b8;
+  --accent:#0284c7;
+  --accent-green:#059669;
+  --accent-green2:#059669;
+  --accent-red:#dc2626;
+  --ticker-bg:#e2e8f0;
+  --ticker-border:rgba(2,132,199,.15);
+  --why-bg-start:#f8fafc;
+  --why-bg-end:#f1f5f9;
+  --cta-bg:#f1f5f9;
+  --shadow-dash:0 0 80px rgba(2,132,199,.08);
+}
+
+/* NAV */
+#navbar{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:.9rem 5%;background:rgba(10,15,30,.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);transition:var(--tr);height:52px}
+[data-theme="light"] #navbar{background:rgba(248,250,252,.95)}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1rem;color:var(--text-primary);text-decoration:none;letter-spacing:-.3px}
+.nav-links{list-style:none;display:flex;gap:2rem}
+.nav-links a{text-decoration:none;font-size:.8rem;font-weight:500;color:var(--text-muted);transition:color .2s}
+.nav-links a:hover,.nav-links a.active{color:var(--text-primary)}
+.nav-right{display:flex;align-items:center;gap:1rem}
+.theme-toggle{background:none;border:1px solid var(--border);border-radius:8px;padding:4px 9px;cursor:pointer;font-size:.85rem;transition:border-color .2s}
+[data-theme="dark"] .toggle-sun,[data-theme="light"] .toggle-moon{display:none}
+
+/* BODY OFFSET for fixed nav */
+body{padding-top:52px}
+
+/* HERO */
+.hero{
+  min-height:calc(100vh - 85px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;position:relative;overflow:hidden;padding:0 2rem;
+  scroll-snap-align:start;
+}
+#heroCanvas{position:absolute;inset:0;pointer-events:none}
+.hero-orb{position:absolute;border-radius:50%;pointer-events:none;filter:blur(120px)}
+.orb-a{width:600px;height:600px;background:rgba(56,189,248,.1);top:-200px;left:-150px;animation:orbFloat 18s infinite alternate}
+.orb-b{width:500px;height:500px;background:rgba(99,102,241,.08);bottom:-100px;right:-100px;animation:orbFloat 14s infinite alternate-reverse}
+@keyframes orbFloat{0%{transform:translate(0,0)}100%{transform:translate(30px,40px)}}
+.hero h1{font-family:'Syne',sans-serif;font-size:clamp(2.6rem,6vw,5.2rem);font-weight:800;line-height:1.05;color:var(--text-primary);margin-bottom:1.5rem;z-index:1}
+.hero h1 em{font-style:normal;background:linear-gradient(135deg,#0ea5e9,#06ffa5);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.eyebrow{font-size:.65rem;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-bottom:.8rem}
+
+/* DASHBOARD */
+.dashboard-section{min-height:100vh;padding:5rem 4%;background:var(--bg-surface);scroll-snap-align:start}
+.dash-wrap{max-width:1100px;margin:0 auto;background:var(--dash-bg);border:1px solid var(--border-accent);border-radius:20px;padding:2rem;backdrop-filter:blur(20px);box-shadow:var(--shadow-dash)}
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:1.5rem}
+.kpi-card{background:var(--dash-kpi);border:1px solid var(--border);border-radius:14px;padding:1.1rem}
+.kpi-card.accent{background:var(--dash-kpi-accent);border-color:var(--border-accent)}
+.kpi-val{font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:700;color:var(--text-primary)}
+
+/* FEATURES */
+.features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;max-width:1100px;margin:3rem auto 0}
+.feat-card{background:var(--bg-card);border:1px solid var(--border);border-radius:18px;padding:2rem;transition:all .3s;opacity:0}
+
+/* STEPS */
+.steps-container{max-width:900px;margin:4rem auto;padding:0 2rem}
+.step-item{display:flex;gap:2rem;position:relative}
+.step-left{display:flex;flex-direction:column;align-items:center;flex-shrink:0}
+.step-circle{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#0ea5e9,#06ffa5);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:1.2rem;color:#0f172a;z-index:2;box-shadow:0 0 20px rgba(6,255,165,.3)}
+.step-line{width:2px;flex-grow:1;background:linear-gradient(to bottom,#06ffa5,transparent);margin:10px 0;opacity:.3}
+.step-item:last-child .step-line{display:none}
+.step-content{padding-bottom:4rem;padding-top:.5rem}
+.step-content h3{font-family:'Syne',sans-serif;font-size:1.5rem;color:var(--text-primary);margin-bottom:.8rem}
+.step-content p{color:var(--text-muted);line-height:1.7;font-size:1rem;max-width:500px}
+
+/* STATS */
+.big-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5rem;max-width:1100px;margin:3rem auto 0}
+.big-card{background:var(--bg-card);border:1px solid var(--border);border-radius:18px;padding:2rem;text-align:center;opacity:0}
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:2rem;max-width:1100px;margin:3rem auto}
+.chart-box{background:var(--bg-card);border:1px solid var(--border);border-radius:18px;padding:1.8rem}
+
+/* BUTTONS */
+.btn-primary,.nav-cta{padding:.7rem 1.7rem;border-radius:10px;background:linear-gradient(135deg,#0ea5e9,#06ffa5);color:#0f172a;font-weight:700;text-decoration:none;display:inline-block;transition:all .2s}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(6,255,165,.25)}
+.btn-ghost{padding:.7rem 1.7rem;border-radius:10px;border:1px solid var(--border);color:var(--text-muted);text-decoration:none;display:inline-block;transition:all .2s}
+.btn-ghost:hover{border-color:var(--border-hover);color:var(--text-primary)}
+
+/* SECTION-LABEL */
+.section-label{text-align:center;margin-bottom:3rem}
+
+/* SNAP */
+section,footer{scroll-snap-align:start;scroll-snap-stop:always}
+
+/* ANIMATIONS */
+.visible{animation:fadeUp .7s ease forwards}
+@keyframes fadeUp{from{opacity:0;transform:translateY(25px)}to{opacity:1;transform:translateY(0)}}
+
+/* FOOTER */
+footer{background:var(--bg-base);border-top:1px solid var(--border);padding:2rem 6%;text-align:center}
+footer p{font-size:.8rem;color:var(--text-faint)}
+</style>
+</head>
+<body data-theme="dark">
+
+<!-- NAV -->
+<nav id="navbar">
+  <a class="logo" href="#home">📈 TaxSmart</a>
+  <ul class="nav-links">
+    <li><a href="#home" class="active">Home</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#how-it-works">Process</a></li>
+    <li><a href="#stats">Stats</a></li>
+  </ul>
+  <div class="nav-right">
+    <button class="theme-toggle" id="themeToggle">
+      <span class="toggle-moon">🌙</span><span class="toggle-sun">☀️</span>
+    </button>
+    <a class="nav-cta" href="/dashboard">Launch App</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="home" class="hero">
+  <canvas id="heroCanvas"></canvas>
+  <div class="hero-orb orb-a"></div>
+  <div class="hero-orb orb-b"></div>
+  <div class="eyebrow" style="z-index:1;margin-bottom:1rem">⚡ AI-Powered Tax Intelligence</div>
+  <h1>Optimize Your Taxes.<br/><em>Maximize Your Returns.</em></h1>
+  <p style="max-width:580px;color:var(--text-muted);line-height:1.8;margin-bottom:2rem;z-index:1">
+    Advanced tax-loss harvesting and portfolio optimization built for modern Indian investors who want every rupee working harder.
+  </p>
+  <div style="z-index:1;display:flex;gap:1rem">
+    <a class="btn-primary" href="/dashboard">Launch Dashboard</a>
+    <a class="btn-ghost" href="#how-it-works">How It Works</a>
+  </div>
+</section>
+
+<!-- DASHBOARD -->
+<section class="dashboard-section">
+  <div class="section-label">
+    <div class="eyebrow">Live Portfolio</div>
+    <h2>Your Tax Dashboard</h2>
+  </div>
+  <div class="dash-wrap">
+    <div class="kpi-row">
+      <div class="kpi-card"><div class="eyebrow">Total Value</div><div class="kpi-val" id="l-totalVal">—</div></div>
+      <div class="kpi-card"><div class="eyebrow">Tax Before Harvest</div><div class="kpi-val" id="l-taxBefore" style="color:var(--accent-red)">—</div></div>
+      <div class="kpi-card accent"><div class="eyebrow">Tax Saved</div><div class="kpi-val" id="l-taxSaved" style="color:var(--accent-green)">—</div></div>
+      <div class="kpi-card"><div class="eyebrow">Tax After Harvest</div><div class="kpi-val" id="l-taxAfter">—</div></div>
+    </div>
+    <div style="background:var(--bg-card);border-radius:14px;padding:1rem;border:1px solid var(--border)">
+      <p style="color:var(--text-faint);font-size:.7rem;text-transform:uppercase;margin-bottom:1rem">Top Harvest Opportunities</p>
+      <div id="candTableContainer"><div style="color:var(--text-faint);font-size:.8rem;padding:.5rem">Loading…</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features" style="padding:7rem 6%;background:var(--bg-base)">
+  <div class="section-label">
+    <div class="eyebrow">The Arsenal</div>
+    <h2>Harvesting Features</h2>
+  </div>
+  <div class="features-grid">
+    <div class="feat-card">
+      <div style="font-size:1.5rem;margin-bottom:1rem">🔍</div>
+      <h3 style="margin-bottom:.5rem">Real-Time Scan</h3>
+      <p style="color:var(--text-muted);font-size:.85rem">Continuously monitors all holdings for loss-harvesting opportunities.</p>
+    </div>
+    <div class="feat-card">
+      <div style="font-size:1.5rem;margin-bottom:1rem">🤖</div>
+      <h3 style="margin-bottom:.5rem">AI Recommendations</h3>
+      <p style="color:var(--text-muted);font-size:.85rem">ML models rank candidates by tax impact and wash-sale risk.</p>
+    </div>
+    <div class="feat-card">
+      <div style="font-size:1.5rem;margin-bottom:1rem">🔄</div>
+      <h3 style="margin-bottom:.5rem">Wash-Sale Guard</h3>
+      <p style="color:var(--text-muted);font-size:.85rem">Built-in 30-day buffer ensuring full compliance with SEBI norms.</p>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how-it-works" style="padding:7rem 0;background:var(--bg-base)">
+  <div class="section-label">
+    <div class="eyebrow">The Process</div>
+    <h2>How TaxSmart Works</h2>
+  </div>
+  <div class="steps-container">
+    <div class="step-item">
+      <div class="step-left">
+        <div class="step-circle">1</div>
+        <div class="step-line"></div>
+      </div>
+      <div class="step-content">
+        <h3>Connect Portfolio</h3>
+        <p>Secure read-only API access to Zerodha, Groww, Upstox, or any other major broker. We never touch your funds.</p>
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-left">
+        <div class="step-circle">2</div>
+        <div class="step-line"></div>
+      </div>
+      <div class="step-content">
+        <h3>AI Scan</h3>
+        <p>Analysis of equity and mutual funds for tax-saving opportunities. Our engine identifies wash-sale risks automatically.</p>
+      </div>
+    </div>
+    <div class="step-item">
+      <div class="step-left">
+        <div class="step-circle">3</div>
+        <div class="step-line"></div>
+      </div>
+      <div class="step-content">
+        <h3>Execute & Export</h3>
+        <p>Apply trades with one click and get a CA-ready report. Simplify your ITR filing process instantly.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<section id="stats" style="padding:7rem 6%;background:var(--bg-base)">
+  <div class="section-label">
+    <div class="eyebrow">Live Portfolio Stats</div>
+    <h2>Numbers that matter</h2>
+  </div>
+  <div class="big-grid">
+    <div class="big-card"><div class="num" id="s-totalGains" style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800">—</div><div class="eyebrow" style="margin-top:.5rem">Total Gains</div></div>
+    <div class="big-card"><div class="num" id="s-totalLosses" style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:var(--accent-red)">—</div><div class="eyebrow" style="margin-top:.5rem">Total Losses</div></div>
+    <div class="big-card"><div class="num" id="s-savingsPct" style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:var(--accent-green)">—</div><div class="eyebrow" style="margin-top:.5rem">Savings %</div></div>
+    <div class="big-card"><div class="num" id="s-lossCount" style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800">—</div><div class="eyebrow" style="margin-top:.5rem">Loss Assets</div></div>
+  </div>
+  <div class="charts-row">
+    <div class="chart-box"><h3 style="margin-bottom:1rem">Gains vs Losses</h3><canvas id="pieChart" height="180"></canvas></div>
+    <div class="chart-box"><h3 style="margin-bottom:1rem">Top Loss Candidates</h3><canvas id="barChart" height="180"></canvas></div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section style="padding:8rem 6%;text-align:center;background:var(--bg-surface)">
+  <h2 style="font-family:'Syne',sans-serif;font-size:2.5rem;font-weight:800">Ready to stop overpaying?</h2>
+  <p style="margin:1rem 0 2rem;color:var(--text-muted)">Join thousands of investors optimizing their portfolios with TaxSmart.</p>
+  <a class="btn-primary" href="/dashboard">Open Dashboard</a>
+</section>
+
+<footer><p>© 2026 <span>TaxSmart</span> — AI-Powered Tax-Loss Harvesting.</p></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// Theme Toggle
+document.getElementById('themeToggle').addEventListener('click', () => {
+  const isDark = document.body.getAttribute('data-theme') === 'dark';
+  document.body.setAttribute('data-theme', isDark ? 'light' : 'dark');
+});
+
+// Nav Highlight
+window.addEventListener('scroll', () => {
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks = document.querySelectorAll('.nav-links a');
+  let current = '';
+  sections.forEach(s => { if(pageYOffset >= s.offsetTop - 150) current = s.getAttribute('id'); });
+  navLinks.forEach(a => {
+    a.classList.remove('active');
+    if(a.getAttribute('href').includes(current)) a.classList.add('active');
+  });
+});
+
+// Hero canvas
+(function(){
+  const c = document.getElementById('heroCanvas'), ctx = c.getContext('2d');
+  let W, H, t = 0;
+  function resize(){ W = c.width = c.offsetWidth; H = c.height = c.offsetHeight; }
+  resize(); window.addEventListener('resize', resize);
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    ctx.beginPath();
+    for(let x=0; x<=W; x+=10){
+      let y = H/2 + Math.sin(x*0.005+t)*40;
+      x===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle='rgba(56,189,248,0.1)'; ctx.stroke();
+    t+=0.02; requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+const API = '/api';
+const fmt = n => '₹' + Number(n).toLocaleString('en-IN', {maximumFractionDigits:0});
+let pieChartInst, barChartInst;
+
+async function loadLandingData() {
+  try {
+    const [summary, lossData] = await Promise.all([
+      fetch(API + '/tax-summary').then(r => r.json()),
+      fetch(API + '/loss-assets').then(r => r.json())
+    ]);
+
+    // KPI cards
+    const totalVal = Math.abs(summary.total_gains) + Math.abs(summary.total_losses);
+    document.getElementById('l-totalVal').textContent = fmt(totalVal);
+    document.getElementById('l-taxBefore').textContent = fmt(summary.tax_before_harvesting);
+    document.getElementById('l-taxSaved').textContent = fmt(summary.tax_saved);
+    document.getElementById('l-taxAfter').textContent = fmt(summary.tax_after_harvesting);
+
+    // Stats section
+    document.getElementById('s-totalGains').textContent = fmt(summary.total_gains);
+    document.getElementById('s-totalLosses').textContent = fmt(Math.abs(summary.total_losses));
+    document.getElementById('s-savingsPct').textContent = (summary.savings_pct || 0).toFixed(1) + '%';
+    document.getElementById('s-lossCount').textContent = lossData.count;
+
+    // Harvest opportunities table
+    const top5 = lossData.loss_assets.slice(0, 5);
+    document.getElementById('candTableContainer').innerHTML = top5.length ? `
+      <table style="width:100%;border-collapse:collapse;font-size:.78rem">
+        <thead><tr>
+          <th style="text-align:left;padding:6px 10px;color:var(--text-faint);font-weight:600;border-bottom:1px solid var(--border)">Ticker</th>
+          <th style="text-align:right;padding:6px 10px;color:var(--text-faint);font-weight:600;border-bottom:1px solid var(--border)">Loss %</th>
+          <th style="text-align:right;padding:6px 10px;color:var(--text-faint);font-weight:600;border-bottom:1px solid var(--border)">Loss ₹</th>
+          <th style="text-align:right;padding:6px 10px;color:var(--text-faint);font-weight:600;border-bottom:1px solid var(--border)">Price</th>
+        </tr></thead>
+        <tbody>${top5.map(a => `<tr>
+          <td style="padding:7px 10px;font-weight:700;color:var(--text-primary)">${a.ticker}</td>
+          <td style="padding:7px 10px;text-align:right;color:var(--accent-red);font-family:monospace">${a.gain_loss_pct.toFixed(2)}%</td>
+          <td style="padding:7px 10px;text-align:right;color:var(--text-muted);font-family:monospace">${fmt(Math.abs(a.gain_loss))}</td>
+          <td style="padding:7px 10px;text-align:right;color:var(--text-muted);font-family:monospace">₹${a.current_price.toFixed(2)}</td>
+        </tr>`).join('')}</tbody>
+      </table>` : '<p style="color:var(--text-faint);font-size:.8rem">No loss assets found.</p>';
+
+    // Pie chart — Gains vs Losses
+    if (pieChartInst) pieChartInst.destroy();
+    pieChartInst = new Chart(document.getElementById('pieChart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Total Gains', 'Total Losses'],
+        datasets: [{ data: [Math.abs(summary.total_gains), Math.abs(summary.total_losses)],
+          backgroundColor: ['rgba(6,255,165,.7)', 'rgba(248,113,113,.7)'],
+          borderColor: ['#06ffa5', '#f87171'], borderWidth: 2 }]
+      },
+      options: { cutout: '65%', plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 11 } } } } }
+    });
+
+    // Bar chart — top loss candidates
+    if (barChartInst) barChartInst.destroy();
+    const top6 = lossData.loss_assets.slice(0, 6);
+    barChartInst = new Chart(document.getElementById('barChart'), {
+      type: 'bar',
+      data: {
+        labels: top6.map(a => a.ticker),
+        datasets: [{ data: top6.map(a => Math.abs(a.gain_loss_pct)),
+          backgroundColor: 'rgba(248,113,113,.6)', borderColor: '#f87171',
+          borderWidth: 1.5, borderRadius: 6 }]
+      },
+      options: {
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 11 } } },
+          y: { grid: { color: 'rgba(255,255,255,.05)' }, ticks: { color: '#94a3b8', font: { size: 11 }, callback: v => v + '%' } }
+        }
+      }
+    });
+
+  } catch(e) {
+    console.error('Landing data fetch failed:', e);
+  }
+}
+
+loadLandingData();
+
+// Scroll reveal
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
+},{threshold:0.1});
+document.querySelectorAll('.feat-card,.big-card').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>

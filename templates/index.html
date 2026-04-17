@@ -1,0 +1,1473 @@
+
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title> —TaxSmart India Tax Engine</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+/* ── TICKER TAPE ── */
+.ticker-tape{position:fixed;top:0;left:0;right:0;z-index:100;height:28px;background:rgba(10,12,24,0.95);border-bottom:1px solid rgba(79,123,255,0.2);display:flex;align-items:center;overflow:hidden;backdrop-filter:blur(8px)}
+.ticker-tape-inner{display:flex;gap:0;white-space:nowrap;animation:tickerScroll 40s linear infinite}
+.ticker-tape-inner:hover{animation-play-state:paused}
+.tick-item{display:inline-flex;align-items:center;gap:6px;padding:0 20px;font-family:'JetBrains Mono',monospace;font-size:10px;border-right:1px solid rgba(79,123,255,0.12)}
+.tick-sym{color:#e8ecf5;font-weight:600;letter-spacing:.05em}
+.tick-price{color:#9ba3bf}
+.tick-chg.up{color:#22c55e}.tick-chg.dn{color:#f04c5a}
+@keyframes tickerScroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+/* ── PARTICLE CANVAS ── */
+#particleCanvas{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.45}
+:root{
+  --font-display:'Space Grotesk',sans-serif;
+  --font-body:'DM Sans',sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+  --sidebar-w:220px;
+  --r:12px;--rs:8px;--rx:6px;
+  --t:0.18s ease;
+}
+[data-theme="dark"]{
+  --bg:#0a0c18;--bg2:#0f1220;--sur:#13172a;--sur2:#181d32;--sur3:#1e2438;
+  --brd:rgba(255,255,255,0.07);--brdm:rgba(255,255,255,0.13);
+  --tx:#e8ecf5;--tx2:#9ba3bf;--muted:#5c6480;
+  --acc:#4f7bff;--accl:rgba(79,123,255,0.13);
+  --teal:#00c9a7;--teall:rgba(0,201,167,0.13);
+  --red:#f04c5a;--redl:rgba(240,76,90,0.13);
+  --grn:#22c55e;--grnl:rgba(34,197,94,0.13);
+  --amb:#f59e0b;--ambl:rgba(245,158,11,0.13);
+  --sh:0 4px 32px rgba(0,0,0,0.5);
+  --grd:rgba(255,255,255,0.025);
+}
+[data-theme="light"]{
+  --bg:#f0f3fc;--bg2:#e8ecf9;--sur:#fff;--sur2:#f5f7fe;--sur3:#eef1fa;
+  --brd:rgba(60,80,180,0.09);--brdm:rgba(60,80,180,0.18);
+  --tx:#131624;--tx2:#4a5175;--muted:#8a93b5;
+  --acc:#3b64f5;--accl:rgba(59,100,245,0.09);
+  --teal:#059669;--teall:rgba(5,150,105,0.09);
+  --red:#dc2626;--redl:rgba(220,38,38,0.09);
+  --grn:#16a34a;--grnl:rgba(22,163,74,0.09);
+  --amb:#d97706;--ambl:rgba(217,119,6,0.09);
+  --sh:0 4px 24px rgba(30,50,120,0.10);
+  --grd:rgba(60,80,180,0.03);
+}
+body{font-family:var(--font-body);background:var(--bg);color:var(--tx);min-height:100vh;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;transition:background var(--t),color var(--t);padding-top:28px}
+body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(var(--grd) 1px,transparent 1px),linear-gradient(90deg,var(--grd) 1px,transparent 1px);background-size:48px 48px}
+.shell{position:relative;z-index:1;display:flex;min-height:100vh}
+
+/* ── AMBIENT ORBS ── */
+.orb{position:fixed;border-radius:50%;filter:blur(80px);pointer-events:none;z-index:0;animation:orbFloat 12s ease-in-out infinite}
+.orb1{width:500px;height:500px;background:radial-gradient(circle,rgba(79,123,255,0.12),transparent 70%);top:-100px;left:-100px;animation-delay:0s}
+.orb2{width:400px;height:400px;background:radial-gradient(circle,rgba(0,201,167,0.09),transparent 70%);bottom:-80px;right:-80px;animation-delay:-6s}
+.orb3{width:300px;height:300px;background:radial-gradient(circle,rgba(124,92,252,0.08),transparent 70%);top:40%;left:40%;animation-delay:-3s}
+@keyframes orbFloat{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(30px,-20px) scale(1.05)}66%{transform:translate(-20px,15px) scale(.97)}}
+
+/* SIDEBAR */
+.sidebar{width:var(--sidebar-w);flex-shrink:0;background:var(--sur);border-right:1px solid var(--brd);display:flex;flex-direction:column;position:sticky;top:28px;height:calc(100vh - 28px);overflow:hidden;transition:background var(--t);backdrop-filter:blur(12px)}
+.brand{display:flex;align-items:center;gap:11px;padding:22px 18px 20px;border-bottom:1px solid var(--brd)}
+.brand-icon{width:36px;height:36px;border-radius:var(--rs);background:var(--accl);border:1px solid var(--brdm);display:flex;align-items:center;justify-content:center;color:var(--acc);flex-shrink:0}
+.brand-name{font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--tx);letter-spacing:-.3px}
+.brand-tag{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-top:1px}
+.nav-group{padding:14px 10px 2px}
+.nav-lbl{font-size:10px;font-weight:600;letter-spacing:.12em;color:var(--muted);padding:0 8px;margin-bottom:6px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:var(--rs);font-size:12px;font-weight:500;color:var(--tx2);cursor:pointer;user-select:none;transition:all var(--t);border:1px solid transparent;position:relative;overflow:hidden}
+.nav-item::before{content:'';position:absolute;left:-100%;top:0;bottom:0;width:100%;background:linear-gradient(90deg,transparent,rgba(79,123,255,0.06),transparent);transition:left .4s ease}
+.nav-item:hover::before{left:100%}
+.nav-item:hover{background:var(--sur2);color:var(--tx);transform:translateX(2px)}
+.nav-item.active{background:var(--accl);color:var(--acc);border-color:rgba(79,123,255,0.2);box-shadow:0 0 12px rgba(79,123,255,0.15)}
+.nav-icon{width:14px;height:14px;flex-shrink:0;stroke:currentColor}
+.sb-bottom{margin-top:auto;padding:14px 10px;border-top:1px solid var(--brd)}
+.theme-btn{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border-radius:var(--rs);background:var(--sur2);border:1px solid var(--brd);color:var(--tx2);font-family:var(--font-body);font-size:12px;font-weight:500;cursor:pointer;transition:all var(--t)}
+.theme-btn:hover{background:var(--sur3);color:var(--tx)}
+
+/* MAIN */
+.main{flex:1;padding:28px 32px;overflow-y:auto;min-width:0}
+.page-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;gap:14px}
+.page-title{font-family:var(--font-display);font-size:21px;font-weight:700;letter-spacing:-.5px;color:var(--tx)}
+.page-sub{font-size:12px;color:var(--muted);margin-top:3px}
+.btn-primary{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:var(--rs);background:var(--acc);border:none;color:#fff;font-family:var(--font-body);font-size:12px;font-weight:600;cursor:pointer;transition:all var(--t);white-space:nowrap}
+.btn-primary:hover{opacity:.88;transform:translateY(-1px)}
+.btn-full{width:100%;justify-content:center;margin-top:12px}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.kpi-card{background:var(--sur);border:1px solid var(--brd);border-radius:var(--r);padding:18px;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease;animation:fadeUp .4s ease both;position:relative;overflow:hidden;cursor:default;will-change:transform}
+.kpi-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.02),transparent);pointer-events:none}
+.kpi-card::after{content:'';position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.04),transparent);transform:skewX(-20deg);transition:left .6s ease;pointer-events:none}
+.kpi-card:hover::after{left:150%}
+.kpi-card:hover{box-shadow:0 8px 40px rgba(79,123,255,0.18),0 0 0 1px rgba(79,123,255,0.2);border-color:rgba(79,123,255,0.3)}
+.kpi-card:nth-child(1){animation-delay:.05s}.kpi-card:nth-child(2){animation-delay:.1s}.kpi-card:nth-child(3){animation-delay:.15s}.kpi-card:nth-child(4){animation-delay:.2s}
+.kpi-card--accent{background:linear-gradient(135deg,var(--teall),var(--accl));border-color:rgba(0,201,167,.2)}
+.kpi-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.kpi-lbl{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.kpi-icon{width:28px;height:28px;border-radius:var(--rx);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.kpi-icon svg{width:13px;height:13px;stroke:currentColor}
+.ki-blue{background:var(--accl);color:var(--acc)}.ki-red{background:var(--redl);color:var(--red)}.ki-grn{background:var(--grnl);color:var(--grn)}.ki-teal{background:var(--teall);color:var(--teal)}
+.kpi-val{font-family:var(--font-mono);font-size:20px;font-weight:500;color:var(--tx);letter-spacing:-.5px;margin-bottom:3px}
+.kpi-val.acc{color:var(--teal)}
+.kpi-trend{font-size:11px;color:var(--muted)}.kpi-trend.pos{color:var(--grn)}.kpi-trend.neg{color:var(--red)}
+
+/* PANEL */
+.panel{background:var(--sur);border:1px solid var(--brd);border-radius:var(--r);padding:20px;animation:fadeUp .4s ease both;transition:box-shadow .2s ease,border-color .2s ease;position:relative;overflow:hidden}
+.panel::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(79,123,255,0.3),transparent);opacity:0;transition:opacity .3s ease}
+.panel:hover::before{opacity:1}
+.panel:hover{box-shadow:0 8px 40px rgba(0,0,0,0.3),0 0 0 1px rgba(79,123,255,0.12);border-color:rgba(79,123,255,0.15)}
+.panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.panel-header-left{display:flex;align-items:center;gap:9px}
+.panel-title{font-family:var(--font-display);font-size:13px;font-weight:600;color:var(--tx)}
+
+/* CHARTS ROW */
+.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+
+/* 3D SCENE */
+.scene-3d{perspective:800px;perspective-origin:50% 30%}
+.stage-3d{position:relative;height:240px;transform:rotateX(14deg) rotateY(-1.5deg) scale(1.01);transform-origin:50% 100%;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.4,0,.2,1);filter:drop-shadow(0 12px 32px rgba(79,123,255,0.18))}
+.scene-3d:hover .stage-3d{transform:rotateX(3deg) rotateY(0deg) scale(1.035);filter:drop-shadow(0 18px 48px rgba(79,123,255,0.32))}
+.stage-3d::after{content:'';position:absolute;bottom:-18px;left:2%;right:2%;height:18px;background:radial-gradient(ellipse at 50% 0%,rgba(79,123,255,.28) 0%,transparent 72%);pointer-events:none}
+.stage-3d::before{content:'';position:absolute;inset:0;border-radius:var(--r);background:linear-gradient(180deg,rgba(79,123,255,0.04) 0%,transparent 60%);pointer-events:none;z-index:1}
+.stage-3d canvas{width:100%!important;height:100%!important}
+
+/* ANIMATED LINE CHART */
+.scene-line{perspective:600px;perspective-origin:50% 25%}
+.stage-line{position:relative;height:220px;transform:rotateX(5deg) rotateY(-1deg) scale(1.005);transform-origin:50% 100%;transform-style:preserve-3d;transition:transform .5s ease}
+.scene-line:hover .stage-line{transform:rotateX(1deg) rotateY(0deg) scale(1.03)}
+
+/* CIRCULAR PROGRESS */
+.circ-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.circ-card{background:var(--sur);border:1px solid var(--brd);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px;animation:fadeUp .4s ease both;transition:transform var(--t),box-shadow var(--t)}
+.circ-card:hover{transform:translateY(-2px);box-shadow:var(--sh)}
+.circ-label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;text-align:center}
+.circ-sub{font-size:11px;color:var(--tx2);text-align:center}
+
+/* CHIP / BADGE */
+.chip{display:inline-block;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:600;letter-spacing:.03em}
+.chip-blue{background:var(--accl);color:var(--acc)}.chip-red{background:var(--redl);color:var(--red)}.chip-grn{background:var(--grnl);color:var(--grn)}.chip-amb{background:var(--ambl);color:var(--amb)}.chip-teal{background:var(--teall);color:var(--teal)}
+
+/* TABLE */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;padding:8px 12px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);border-bottom:1px solid var(--brd);background:var(--sur2)}
+th:first-child{border-radius:var(--rx) 0 0 0}th:last-child{border-radius:0 var(--rx) 0 0}
+td{padding:10px 12px;border-bottom:1px solid var(--brd);color:var(--tx2);transition:background var(--t),color var(--t)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--sur2);color:var(--tx)}
+.mono{font-family:var(--font-mono);font-size:11px}
+.gain{color:var(--grn);font-weight:600}.loss{color:var(--red);font-weight:600}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.pill-sell{background:var(--redl);color:var(--red)}.pill-hold{background:var(--grnl);color:var(--grn)}.pill-par{background:var(--ambl);color:var(--amb)}
+
+/* SCORE BAR */
+.sbar-wrap{display:flex;align-items:center;gap:7px;min-width:90px}
+.sbar-bg{flex:1;height:4px;border-radius:3px;background:var(--sur3)}
+.sbar-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--acc),var(--teal));transition:width .6s cubic-bezier(.4,0,.2,1)}
+.sbar-val{font-family:var(--font-mono);font-size:10px;color:var(--acc);min-width:26px;font-weight:500}
+
+/* REC CARDS (new) */
+.rec-grid{display:flex;flex-direction:column;gap:10px}
+.rec-card{background:var(--sur2);border:1px solid var(--brd);border-radius:var(--rs);padding:14px 16px;display:flex;align-items:center;gap:14px;cursor:pointer;transition:all var(--t);position:relative;overflow:hidden}
+.rec-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:3px 0 0 3px;background:var(--acc);opacity:.6;transition:opacity var(--t)}
+.rec-card.sell::before{background:var(--red)}
+.rec-card.par::before{background:var(--amb)}
+.rec-card:hover{background:var(--sur3);border-color:var(--brdm);transform:translateX(3px)}
+.rec-rank{font-family:var(--font-mono);font-size:12px;color:var(--muted);min-width:22px}
+.rec-ticker{font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--tx);min-width:60px}
+.rec-loss{font-family:var(--font-mono);font-size:12px;color:var(--red);font-weight:600;min-width:50px}
+.rec-bars{flex:1;display:flex;flex-direction:column;gap:5px}
+.rec-bar-row{display:flex;align-items:center;gap:6px}
+.rec-bar-lbl{font-size:9px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.07em;min-width:38px}
+.rec-bar-bg{flex:1;height:5px;border-radius:3px;background:var(--sur)}
+.rec-bar-fill{height:100%;border-radius:3px;transition:width .8s cubic-bezier(.4,0,.2,1)}
+.rec-bar-fill.ml{background:linear-gradient(90deg,var(--acc),#7c5cfc)}
+.rec-bar-fill.fin{background:linear-gradient(90deg,var(--teal),var(--grn))}
+.rec-bar-num{font-family:var(--font-mono);font-size:9px;font-weight:600;min-width:26px}
+.rec-action{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.rec-insight{background:var(--sur);border:1px solid var(--brd);border-radius:var(--rs);padding:14px;margin-top:12px;display:none;animation:fadeUp .3s ease}
+.rec-insight.show{display:block}
+.rec-insight-hdr{font-size:10px;font-weight:700;color:var(--acc);text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;display:flex;align-items:center;gap:5px}
+.rec-insight-body{font-size:12px;color:var(--tx2);line-height:1.7}
+.constraint-panel{background:linear-gradient(135deg,var(--accl),transparent);border-color:rgba(79,123,255,.2);margin-bottom:14px}
+.constraint-row{display:flex;gap:12px;align-items:flex-end}
+.field-group{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.field-lbl{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.field-input{width:100%;padding:8px 10px;background:var(--sur2);border:1px solid var(--brd);border-radius:var(--rs);color:var(--tx);font-family:var(--font-body);font-size:12px;font-weight:500;transition:border-color var(--t);outline:none;appearance:none}
+.field-input:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--accl)}
+
+/* TICKER CHIPS */
+.ticker-chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
+.ticker-chip{padding:5px 11px;border-radius:var(--rs);font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--brd);background:var(--sur2);color:var(--tx2);transition:all .14s ease}
+.ticker-chip:hover{border-color:var(--acc);color:var(--acc);background:var(--accl)}
+.ticker-chip.sel{background:var(--accl);border-color:var(--acc);color:var(--acc)}
+
+/* SIM */
+.sim-result{margin-top:12px;padding:12px 14px;border-radius:var(--rs);background:var(--sur2);border:1px solid var(--brd);font-size:12px}
+.sim-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;color:var(--tx2)}
+.sim-saved{font-family:var(--font-mono);font-size:15px;font-weight:600;color:var(--teal)}
+.two-col{display:grid;grid-template-columns:1.1fr 1fr;gap:14px;margin-bottom:18px}
+
+/* FRAC */
+.frac-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.frac-card{padding:14px 10px;border-radius:var(--rs);border:1px solid var(--brd);text-align:center;background:var(--sur2);transition:all .18s ease;cursor:pointer}
+.frac-card:hover{border-color:var(--acc);background:var(--accl);transform:translateY(-2px)}
+.frac-card.best{border-color:var(--teal);background:var(--teall)}
+.frac-pct{font-family:var(--font-mono);font-size:16px;font-weight:600;color:var(--tx)}
+.frac-lbl{font-size:9px;color:var(--muted);margin-top:1px;font-weight:600;text-transform:uppercase;letter-spacing:.07em}
+.frac-saved{font-family:var(--font-mono);font-size:11px;color:var(--teal);font-weight:500;margin-top:4px}
+#fracRecommend{margin-top:10px;padding:10px 12px;border-radius:var(--rs);background:var(--teall);border:1px solid rgba(0,201,167,.2);font-size:11px;color:var(--tx2)}
+
+/* LOADER */
+.loader{display:flex;align-items:center;justify-content:center;height:80px;color:var(--muted);font-size:12px;gap:9px}
+.spinner{width:16px;height:16px;border-radius:50%;border:2px solid var(--brd);border-top-color:var(--acc);animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse-chip{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(79,123,255,0.5)}50%{opacity:.7;box-shadow:0 0 0 6px rgba(79,123,255,0)}}
+@keyframes scan-line{0%{top:0}100%{top:100%}}
+@keyframes countUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes glowPulse{0%,100%{box-shadow:0 0 0 0 rgba(79,123,255,0)}50%{box-shadow:0 0 20px 4px rgba(79,123,255,0.2)}}
+
+/* ── GLOW RING on accent card ── */
+.kpi-card--accent{animation:glowPulse 3s ease-in-out infinite}
+
+/* ── STAT NUMBER ANIMATION ── */
+.kpi-val{transition:all .3s ease}
+.kpi-val.updated{animation:countUp .4s ease}
+
+/* ── NEON BORDER on hover for panels ── */
+.panel-neon:hover{box-shadow:0 0 0 1px var(--acc),0 8px 40px rgba(79,123,255,0.2)!important}
+
+/* ── MARKET STATUS DOT ── */
+.market-status{display:flex;align-items:center;gap:6px;font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--muted)}
+.market-dot{width:6px;height:6px;border-radius:50%;background:#22c55e;box-shadow:0 0 6px #22c55e;animation:pulse-chip 1.5s ease-in-out infinite}
+
+/* ── INTERACTIVE TABLE ROWS ── */
+tr{transition:all .15s ease}
+tr:hover td{background:var(--sur2)!important;color:var(--tx)!important}
+tr:hover td:first-child{border-left:2px solid var(--acc)}
+
+/* ── SCROLLBAR GLOW ── */
+::-webkit-scrollbar-thumb:hover{background:rgba(79,123,255,0.4)}
+
+/* TOAST */
+.toast{position:fixed;bottom:22px;right:22px;background:var(--tx);color:var(--bg);padding:10px 18px;border-radius:var(--rs);font-size:11px;font-weight:600;box-shadow:var(--sh);transform:translateY(60px);opacity:0;transition:all .28s cubic-bezier(.4,0,.2,1);z-index:999;max-width:280px}
+.toast.show{transform:translateY(0);opacity:1}
+
+/* ── ALERT PANEL ── */
+#alertPanel{position:fixed;top:72px;right:18px;width:300px;z-index:200;display:flex;flex-direction:column;gap:7px;pointer-events:none}
+.alert-item{display:flex;align-items:flex-start;gap:10px;padding:11px 13px;border-radius:var(--rs);border:1px solid;font-size:11px;line-height:1.5;pointer-events:all;cursor:default;animation:alertSlide .35s cubic-bezier(.4,0,.2,1) both;backdrop-filter:blur(12px);position:relative;overflow:hidden}
+.alert-item::before{content:'';position:absolute;inset:0;opacity:.07;pointer-events:none}
+.alert-item.red{background:rgba(240,76,90,.12);border-color:rgba(240,76,90,.35);color:#fca5a5}
+.alert-item.red::before{background:#f04c5a}
+.alert-item.yellow{background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.3);color:#fcd34d}
+.alert-item.yellow::before{background:#f59e0b}
+.alert-item.green{background:rgba(34,197,94,.08);border-color:rgba(34,197,94,.25);color:#86efac}
+.alert-item.green::before{background:#22c55e}
+[data-theme="light"] .alert-item.red{background:rgba(220,38,38,.07);border-color:rgba(220,38,38,.25);color:#b91c1c}
+[data-theme="light"] .alert-item.yellow{background:rgba(217,119,6,.07);border-color:rgba(217,119,6,.25);color:#92400e}
+[data-theme="light"] .alert-item.green{background:rgba(22,163,74,.07);border-color:rgba(22,163,74,.2);color:#166534}
+.alert-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:3px}
+.alert-item.red .alert-dot{background:#f04c5a;box-shadow:0 0 6px #f04c5a;animation:pulse-chip 1.4s ease-in-out infinite}
+.alert-item.yellow .alert-dot{background:#f59e0b;box-shadow:0 0 6px #f59e0b}
+.alert-item.green .alert-dot{background:#22c55e;box-shadow:0 0 6px #22c55e}
+.alert-msg{flex:1;font-weight:500}
+.alert-dismiss{background:none;border:none;cursor:pointer;opacity:.5;font-size:13px;line-height:1;padding:0 0 0 4px;color:inherit;flex-shrink:0;transition:opacity .15s}
+.alert-dismiss:hover{opacity:1}
+.alert-bell{position:fixed;top:34px;right:18px;z-index:201;background:var(--sur);border:1px solid var(--brd);border-radius:var(--rs);padding:5px 10px;display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--tx2);cursor:pointer;transition:all var(--t);backdrop-filter:blur(12px)}
+.alert-bell:hover{background:var(--sur2);color:var(--tx)}
+.alert-bell-dot{width:6px;height:6px;border-radius:50%;background:#f04c5a;box-shadow:0 0 5px #f04c5a;animation:pulse-chip 1.4s ease-in-out infinite;display:none}
+.alert-bell-dot.active{display:block}
+@keyframes alertSlide{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+
+@media(max-width:1100px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.chart-row,.two-col{grid-template-columns:1fr}.circ-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:720px){.sidebar{display:none}.main{padding:16px}}
+</style>
+</head>
+<body>
+<canvas id="particleCanvas"></canvas>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+
+<!-- TICKER TAPE -->
+<div class="ticker-tape">
+  <div class="ticker-tape-inner" id="tickerTape"></div>
+</div>
+
+<div class="shell">
+
+<nav class="sidebar">
+  <div class="brand">
+    <div class="brand-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2L2 7l10 5 10-5-10-5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M2 17l10 5 10-5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M2 12l10 5 10-5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+    </div>
+    <div>
+      <div class="brand-name">TaxSmart</div>
+      <div class="brand-tag">India Tax Engine v2</div>
+    </div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-lbl">MAIN</div>
+    <div class="nav-item active" onclick="showSec('dashboard',this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/></svg>
+      <span>Dashboard</span>
+    </div>
+    <div class="nav-item" onclick="showSec('portfolio',this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none"><rect x="2" y="7" width="20" height="14" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2" stroke="currentColor" stroke-width="1.8"/></svg>
+      <span>Portfolio</span>
+    </div>
+    <div class="nav-item" onclick="showSec('recommendations',this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v4l3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span>Recommendations</span>
+    </div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-lbl">TOOLS</div>
+    <div class="nav-item" onclick="showSec('scenario',this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      <span>Scenario Sim</span>
+    </div>
+    <div class="nav-item" onclick="showSec('optimizer',this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M19.07 4.93l-1.41 1.41M5.34 18.66l-1.41 1.41M20 12h-2M6 12H4M19.07 19.07l-1.41-1.41M5.34 5.34L3.93 3.93M12 4V2M12 22v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span>Partial Sell</span>
+    </div>
+    <div class="nav-item" onclick="showSec('mlpredictor',this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>ML Predictor</span>
+    </div>
+  </div>
+  <div class="sb-bottom">
+    <div class="market-status" style="padding:0 10px 10px">
+      <div class="market-dot"></div>
+      <span>NSE LIVE</span>
+      <span style="margin-left:auto;color:var(--acc)" id="sbClock"></span>
+    </div>
+    <button class="theme-btn" onclick="toggleTheme()">
+      <svg id="icon-sun" style="width:13px;height:13px;stroke:currentColor;display:none" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <svg id="icon-moon" style="width:13px;height:13px;stroke:currentColor" viewBox="0 0 24 24" fill="none"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      <span id="theme-lbl">Light Mode</span>
+    </button>
+  </div>
+</nav>
+
+<main class="main" id="mainContent">
+
+<!-- DASHBOARD -->
+<section id="sec-dashboard">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title" style="background:linear-gradient(135deg,var(--tx),var(--acc));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">Tax Dashboard</h1>
+      <p class="page-sub">Real-time harvesting opportunity overview · FY 2024–25</p>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="market-status" style="padding:6px 12px;background:var(--sur);border:1px solid var(--brd);border-radius:var(--rs)">
+        <div class="market-dot"></div><span>Market Open</span>
+      </div>
+      <button class="btn-primary" onclick="loadAll()" style="box-shadow:0 4px 20px rgba(79,123,255,0.35)">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M23 4v6h-6M1 20v-6h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Refresh Data
+      </button>
+    </div>
+  </div>
+
+  <div class="kpi-grid" id="statsGrid">
+    <div class="kpi-card"><div class="kpi-header"><span class="kpi-lbl">Portfolio Value</span><div class="kpi-icon ki-blue"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2a10 10 0 100 20A10 10 0 0012 2z" stroke="currentColor" stroke-width="1.6"/><path d="M12 6v6l4 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></div></div><div class="kpi-val" id="s-totalVal">—</div><div class="kpi-trend">Total holdings</div></div>
+    <div class="kpi-card"><div class="kpi-header"><span class="kpi-lbl">Tax Before Harvest</span><div class="kpi-icon ki-red"><svg viewBox="0 0 24 24" fill="none"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" stroke="currentColor" stroke-width="1.6"/><polyline points="14 2 14 8 20 8" stroke="currentColor" stroke-width="1.6"/></svg></div></div><div class="kpi-val" id="s-taxBefore">—</div><div class="kpi-trend neg">Current liability</div></div>
+    <div class="kpi-card"><div class="kpi-header"><span class="kpi-lbl">Tax After Harvest</span><div class="kpi-icon ki-grn"><svg viewBox="0 0 24 24" fill="none"><path d="M22 11.08V12a10 10 0 11-5.93-9.14" stroke="currentColor" stroke-width="1.6"/><polyline points="22 4 12 14.01 9 11.01" stroke="currentColor" stroke-width="1.6"/></svg></div></div><div class="kpi-val" id="s-taxAfter">—</div><div class="kpi-trend pos">Post-harvest</div></div>
+    <div class="kpi-card kpi-card--accent"><div class="kpi-header"><span class="kpi-lbl">Potential Savings</span><div class="kpi-icon ki-teal"><svg viewBox="0 0 24 24" fill="none"><line x1="12" y1="20" x2="12" y2="10" stroke="currentColor" stroke-width="1.6"/><line x1="18" y1="20" x2="18" y2="4" stroke="currentColor" stroke-width="1.6"/><line x1="6" y1="20" x2="6" y2="16" stroke="currentColor" stroke-width="1.6"/></svg></div></div><div class="kpi-val acc" id="s-taxSaved">—</div><div class="kpi-trend pos" id="s-savingsPct">Calculating…</div></div>
+  </div>
+
+  <!-- Circular progress cards -->
+  <div class="circ-grid" id="circGrid">
+    <div class="circ-card"><canvas id="circ1" width="120" height="120"></canvas><div class="circ-label">STCG Tax Rate</div><div class="circ-sub">Short-term capital gains</div></div>
+    <div class="circ-card"><canvas id="circ2" width="120" height="120"></canvas><div class="circ-label">LTCG Tax Rate</div><div class="circ-sub">Long-term capital gains</div></div>
+    <div class="circ-card"><canvas id="circ3" width="120" height="120"></canvas><div class="circ-label">Harvest Efficiency</div><div class="circ-sub">Loss offset utilisation</div></div>
+  </div>
+
+  <div class="chart-row">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-header-left"><span class="panel-title">Gains vs Losses — 3D View</span><span class="chip chip-red" id="totalLossAssets">— loss assets</span></div>
+      </div>
+      <div class="scene-3d"><div class="stage-3d"><canvas id="gainLossChart" role="img" aria-label="Doughnut chart: gains vs losses"></canvas></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><div class="panel-header-left"><span class="panel-title">Tax Savings — 3D Bar</span></div></div>
+      <div class="scene-3d"><div class="stage-3d"><canvas id="taxChart" role="img" aria-label="Bar chart: tax before, after, saved"></canvas></div></div>
+    </div>
+  </div>
+
+  <!-- Animated Line Chart -->
+  <div class="panel" style="margin-bottom:18px">
+    <div class="panel-header" style="background:linear-gradient(90deg,rgba(79,123,255,0.07),transparent);border-bottom:1px solid var(--brd);margin:-20px -20px 16px;padding:14px 20px;border-radius:var(--r) var(--r) 0 0">
+      <div class="panel-header-left" style="gap:12px">
+        <span class="panel-title" style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--acc)">PORTFOLIO SIGNAL TELEMETRY</span>
+        <span class="chip chip-blue" style="animation:pulse-chip 1.4s ease-in-out infinite">● LIVE</span>
+      </div>
+      <span style="font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace">METAL SIGNAL STRENGTH</span>
+    </div>
+    <div class="scene-line" style="position:relative">
+      <div style="position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden;border-radius:var(--rs)">
+        <div style="position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(79,123,255,0.35),transparent);animation:scan-line 3s linear infinite;top:0"></div>
+      </div>
+      <div class="stage-line"><canvas id="lineChart" role="img" aria-label="Sensor telemetry chart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><div class="panel-header-left"><span class="panel-title">Top Loss Candidates</span><span class="chip chip-amb" id="topLossBadge">Loading…</span></div></div>
+    <div id="topLossTable"><div class="loader"><div class="spinner"></div><span>Fetching data…</span></div></div>
+  </div>
+</section>
+
+<!-- PORTFOLIO -->
+<section id="sec-portfolio" style="display:none">
+  <div class="page-header"><div><h1 class="page-title">Portfolio</h1><p class="page-sub">All holdings with P&amp;L</p></div></div>
+  <div class="panel"><div class="panel-header"><div class="panel-header-left"><span class="panel-title">All Assets</span><span class="chip chip-blue" id="portfolioCount">— assets</span></div></div><div id="portfolioTable"><div class="loader"><div class="spinner"></div></div></div></div>
+</section>
+
+<!-- RECOMMENDATIONS (upgraded) -->
+<section id="sec-recommendations" style="display:none">
+  <div class="page-header"><div><h1 class="page-title">Hybrid Recommendations</h1><p class="page-sub">Logic-based detection + ML-driven intelligent ranking</p></div></div>
+  <div class="panel constraint-panel">
+    <div class="panel-header"><span class="panel-title">Manual Harvest Constraints</span></div>
+    <div class="constraint-row">
+      <div class="field-group"><label class="field-lbl">Minimum Loss % to Consider</label><input type="number" id="manualMinLoss" value="5" class="field-input"></div>
+      <button class="btn-primary" style="align-self:flex-end" onclick="loadRecommendations()">Apply Constraints</button>
+    </div>
+  </div>
+
+  <!-- Score summary bar -->
+  <div class="kpi-grid" style="margin-bottom:14px" id="recSummaryGrid">
+    <div class="kpi-card"><div class="kpi-header"><span class="kpi-lbl">Total Candidates</span></div><div class="kpi-val" id="rc-count">—</div><div class="kpi-trend">Loss assets found</div></div>
+    <div class="kpi-card"><div class="kpi-header"><span class="kpi-lbl">Avg ML Score</span></div><div class="kpi-val acc" id="rc-avgml">—</div><div class="kpi-trend">Confidence index</div></div>
+    <div class="kpi-card"><div class="kpi-header"><span class="kpi-lbl">Top Loss %</span></div><div class="kpi-val" style="color:var(--red)" id="rc-toploss">—</div><div class="kpi-trend neg">Worst performer</div></div>
+    <div class="kpi-card kpi-card--accent"><div class="kpi-header"><span class="kpi-lbl">Sell Recommended</span></div><div class="kpi-val acc" id="rc-sells">—</div><div class="kpi-trend pos">Immediate action</div></div>
+  </div>
+
+  <div class="panel">
+    <div id="recGrid"><div class="loader"><div class="spinner"></div><span>Analyzing model vectors…</span></div></div>
+    <div id="recInsightBox"></div>
+  </div>
+</section>
+
+<!-- SCENARIO -->
+<section id="sec-scenario" style="display:none">
+  <div class="page-header"><div><h1 class="page-title">Scenario Simulator</h1><p class="page-sub">Select assets to harvest and recalculate tax dynamically</p></div></div>
+  <div class="two-col">
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">Select Loss Assets</span></div>
+      <div style="margin-bottom:12px">
+        <div style="font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px">Select assets to harvest</div>
+        <div style="background:var(--sur2);border:1px solid var(--brd);border-radius:var(--rs)">
+          <div id="ddTrigger" onclick="toggleDD()" style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;cursor:pointer;user-select:none">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0">
+              <span id="ddTriggerText" style="font-size:13px;color:var(--tx2)">Choose assets to harvest…</span>
+              <span id="ddBadge" style="display:none;background:var(--accl);color:var(--acc);font-size:11px;font-weight:600;padding:2px 8px;border-radius:12px"></span>
+            </div>
+            <svg id="ddChevron" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="flex-shrink:0;color:var(--muted);transition:transform .2s"><polyline points="4,6 8,10 12,6"/></svg>
+          </div>
+          <div id="ddBody" style="display:none;border-top:1px solid var(--brd)">
+            <div style="padding:7px 9px;border-bottom:1px solid var(--brd)">
+              <input id="ddSearch" oninput="ddFilter()" placeholder="Search ticker…" style="width:100%;padding:6px 10px;background:var(--sur);border:1px solid var(--brd);border-radius:var(--rx);color:var(--tx);font-family:var(--font-body);font-size:12px;outline:none"/>
+            </div>
+            <div id="ddList" style="max-height:220px;overflow-y:auto;padding:3px 0"></div>
+            <div style="display:flex;justify-content:space-between;padding:7px 9px;border-top:1px solid var(--brd)">
+              <button onclick="ddClearAll()" style="font-size:12px;padding:4px 10px;border:1px solid var(--brd);border-radius:var(--rx);background:transparent;color:var(--tx2);cursor:pointer">Clear all</button>
+              <button onclick="toggleDD()" style="font-size:12px;padding:4px 10px;border:1px solid var(--brd);border-radius:var(--rx);background:var(--sur);color:var(--tx);cursor:pointer">Done</button>
+            </div>
+          </div>
+        </div>
+        <div id="ddChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
+      </div>
+      <button class="btn-primary btn-full" onclick="runSimulation()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none"><polygon points="5 3 19 12 5 21 5 3" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>Run Simulation</button>
+      <div class="sim-result" id="simResult" style="display:none"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">Scenario Impact</span></div>
+      <div class="scene-3d"><div class="stage-3d"><canvas id="scenarioChart" role="img" aria-label="Scenario tax impact"></canvas></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- OPTIMIZER -->
+<section id="sec-optimizer" style="display:none">
+  <div class="page-header"><div><h1 class="page-title">Partial Sell Optimizer</h1><p class="page-sub">Evaluate 25% / 50% / 100% sell strategies per asset</p></div></div>
+  <div class="two-col">
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">Select Ticker</span></div>
+      <select id="partialTicker" class="field-input" style="margin-bottom:14px"></select>
+      <button class="btn-primary btn-full" onclick="loadPartialSell()">Analyse Sell Fractions</button>
+      <div class="frac-grid" id="fracGrid" style="display:none">
+        <div class="frac-card" id="frac25"><div class="frac-pct">25%</div><div class="frac-lbl">Partial Sell</div><div class="frac-saved" id="frac25-val">—</div></div>
+        <div class="frac-card" id="frac50"><div class="frac-pct">50%</div><div class="frac-lbl">Half Sell</div><div class="frac-saved" id="frac50-val">—</div></div>
+        <div class="frac-card" id="frac100"><div class="frac-pct">100%</div><div class="frac-lbl">Full Sell</div><div class="frac-saved" id="frac100-val">—</div></div>
+      </div>
+      <div id="fracRecommend" style="display:none"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><span class="panel-title">Tax Saved by Fraction</span></div>
+      <div class="scene-3d"><div class="stage-3d"><canvas id="fracChart" role="img" aria-label="Tax saved by sell fraction"></canvas></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ML PREDICTOR -->
+<section id="sec-mlpredictor" style="display:none">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">ML Score Predictor</h1>
+      <p class="page-sub">Enter asset features to get a live ML harvesting score</p>
+    </div>
+  </div>
+  <div class="two-col">
+    <div class="panel constraint-panel">
+      <div class="panel-header"><span class="panel-title">Asset Feature Input</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+        <div class="field-group">
+          <label class="field-lbl">Gain / Loss %</label>
+          <input type="number" id="ml-gain_loss_pct" class="field-input" value="-18.5" step="0.1" placeholder="-18.5">
+        </div>
+        <div class="field-group">
+          <label class="field-lbl">Rolling Volatility</label>
+          <input type="number" id="ml-rolling_volatility" class="field-input" value="0.32" step="0.01" placeholder="0.32">
+        </div>
+        <div class="field-group">
+          <label class="field-lbl">Daily Return</label>
+          <input type="number" id="ml-daily_return" class="field-input" value="-0.0012" step="0.0001" placeholder="-0.0012">
+        </div>
+        <div class="field-group">
+          <label class="field-lbl">Quantity</label>
+          <input type="number" id="ml-quantity" class="field-input" value="100" step="1" placeholder="100">
+        </div>
+        <div class="field-group" style="grid-column:span 2">
+          <label class="field-lbl">Holding Period (days)</label>
+          <input type="number" id="ml-holding_period" class="field-input" value="210" step="1" placeholder="210">
+        </div>
+      </div>
+      <button class="btn-primary btn-full" onclick="runMLPredict()">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><polygon points="5 3 19 12 5 21 5 3" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        Predict Score
+      </button>
+    </div>
+
+    <!-- Result Card -->
+    <div class="panel" id="mlResultCard" style="display:none;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:12px">
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)">ML Harvest Score</div>
+      <div id="mlScoreNum" style="font-family:var(--font-mono);font-size:56px;font-weight:700;line-height:1;letter-spacing:-2px;color:var(--acc)">—</div>
+      <div style="font-size:11px;color:var(--tx2)">out of 100</div>
+      <div id="mlRecBadge" style="padding:8px 22px;border-radius:30px;font-size:13px;font-weight:700;letter-spacing:.05em;margin-top:4px">—</div>
+      <div style="width:100%;background:var(--sur3);border-radius:6px;height:8px;margin:6px 0">
+        <div id="mlScoreBar" style="height:100%;border-radius:6px;width:0%;transition:width .8s cubic-bezier(.4,0,.2,1);background:linear-gradient(90deg,var(--acc),var(--teal))"></div>
+      </div>
+      <div id="mlInputEcho" style="background:var(--sur2);border:1px solid var(--brd);border-radius:var(--rs);padding:12px 16px;width:100%;text-align:left;font-size:11px;color:var(--tx2);line-height:1.9;font-family:var(--font-mono)"></div>
+    </div>
+
+    <div class="panel" id="mlPlaceholderCard" style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:10px;min-height:240px">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.3"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+      <div style="font-size:13px;color:var(--muted)">Enter features and click Predict Score</div>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- ALERT BELL -->
+<button class="alert-bell" id="alertBell" onclick="toggleAlerts()">
+  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+  <span id="alertCount">0</span> Alerts
+  <div class="alert-bell-dot" id="alertBellDot"></div>
+</button>
+
+<!-- ALERT PANEL -->
+<div id="alertPanel"></div>
+
+<script>
+const API='http://localhost:5000/api';
+const fmt=n=>'₹'+Number(n).toLocaleString('en-IN',{maximumFractionDigits:0});
+let portfolioData=[],lossAssets=[],selectedTickers=new Set();
+let chartGL,chartTax,chartLine,chartScen,chartFrac;
+let lineAnimHandle=null;
+
+function getTheme(){return document.documentElement.getAttribute('data-theme')||'dark'}
+function cc(){
+  const d=getTheme()==='dark';
+  return{
+    lbl:d?'#9ba3bf':'#6b7280',grid:d?'rgba(255,255,255,0.05)':'rgba(60,80,180,0.07)',
+    tx:d?'#e8ecf5':'#131624',acc:d?'#4f7bff':'#3b64f5',
+    teal:d?'#00c9a7':'#059669',red:d?'#f04c5a':'#dc2626',
+    grn:d?'#22c55e':'#16a34a',amb:d?'#f59e0b':'#d97706',
+    tt:d?'#1c2030':'#ffffff',ttTx:d?'#e8ecf5':'#131624',
+    ttBrd:d?'rgba(255,255,255,0.10)':'rgba(60,80,180,0.15)',
+  }
+}
+
+function toggleTheme(){
+  const next=getTheme()==='dark'?'light':'dark';
+  document.documentElement.setAttribute('data-theme',next);
+  document.getElementById('theme-lbl').textContent=next==='dark'?'Light Mode':'Dark Mode';
+  document.getElementById('icon-sun').style.display=next==='dark'?'block':'none';
+  document.getElementById('icon-moon').style.display=next==='dark'?'none':'block';
+  [chartGL,chartTax,chartLine,chartScen,chartFrac].forEach(c=>c&&c.destroy());
+  chartGL=chartTax=chartLine=chartScen=chartFrac=null;
+  if(lineAnimHandle)cancelAnimationFrame(lineAnimHandle);
+  loadAll();
+}
+
+function baseOpts(){
+  const c=cc();
+  return{responsive:true,maintainAspectRatio:false,animation:{duration:900,easing:'easeOutQuart'},
+    plugins:{legend:{display:false},datalabels:{display:false},tooltip:{backgroundColor:c.tt,titleColor:c.ttTx,bodyColor:c.lbl,borderColor:c.ttBrd,borderWidth:1,padding:10,cornerRadius:8,titleFont:{family:"'Space Grotesk',sans-serif",size:12,weight:'600'},bodyFont:{family:"'DM Sans',sans-serif",size:12},callbacks:{label:ctx=>'  '+fmt(ctx.parsed.y??ctx.parsed)}}},
+    scales:{x:{grid:{color:c.grid,lineWidth:1,drawBorder:false},ticks:{color:c.lbl,font:{family:"'DM Sans',sans-serif",size:11}},border:{display:false}},y:{grid:{color:c.grid,lineWidth:1,drawBorder:false},ticks:{color:c.lbl,font:{family:"'DM Sans',sans-serif",size:11},callback:v=>'₹'+Number(v).toLocaleString('en-IN',{maximumFractionDigits:0})},border:{display:false}}}
+  }
+}
+
+function showSec(id,el){
+  document.querySelectorAll('section[id^="sec-"]').forEach(s=>s.style.display='none');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('sec-'+id).style.display='block';
+  if(el)el.classList.add('active');
+  if(id==='portfolio'&&!portfolioData.length)loadPortfolio();
+  if(id==='recommendations')loadRecommendations();
+  if(id==='scenario')loadLossChips();
+  if(id==='optimizer'){
+    if(!lossAssets.length)apiFetch('/loss-assets').then(r=>{lossAssets=r.loss_assets;populatePartialSelect()}).catch(()=>{});
+    else populatePartialSelect();
+  }
+}
+
+async function apiFetch(path){
+  const r=await fetch(API+path);
+  if(!r.ok)throw new Error(r.statusText);
+  return r.json();
+}
+
+// --- DEMO DATA ---
+//const demoSummary={total_gains:2850000,total_losses:1340000,tax_before_harvesting:285000,tax_after_harvesting:117000,tax_saved:168000,savings_pct:59};
+//const demoLoss={count:7,loss_assets:[
+  //{ticker:'INFY',gain_loss_pct:-18.4,gain_loss:-92000,current_price:1423.5,quantity:40},
+  //{ticker:'WIPRO',gain_loss_pct:-14.2,gain_loss:-71000,current_price:410.2,quantity:100},
+  //{ticker:'BAJAJ-AUTO',gain_loss_pct:-11.7,gain_loss:-58500,current_price:7820,quantity:5},
+  //{ticker:'HDFC',gain_loss_pct:-9.3,gain_loss:-46500,current_price:1690,quantity:20},
+  //{ticker:'ZOMATO',gain_loss_pct:-22.1,gain_loss:-110500,current_price:192.4,quantity:300},
+  //{ticker:'PAYTM',gain_loss_pct:-31.5,gain_loss:-94500,current_price:480,quantity:150},
+  //{ticker:'IDEA',gain_loss_pct:-7.8,gain_loss:-15600,current_price:11.2,quantity:1000},
+//]};
+//const demoRec=[
+  //{asset:'PAYTM',loss_percent:'-31.5',ml_score:'100',final_score:'96.8',recommendation:'STRONG SELL',reason:'Deep loss at 31.5%, fintech sector continues headwinds. Full harvest strongly recommended. ML model weights sector beta at 0.82 indicating limited near-term recovery. Realise loss before March 31.'},
+  //{asset:'ZOMATO',loss_percent:'-22.1',ml_score:'99.7',final_score:'94.1',recommendation:'STRONG SELL',reason:'High ML confidence (99.7) based on loss depth 22.1%, holding period signal, and sector momentum. Strongly recommend full harvest before FY-end to offset STCG. Wash-sale window: 31 days post-sell.'},
+  //{asset:'INFY',loss_percent:'-18.4',ml_score:'85.8',final_score:'91.5',recommendation:'STRONG SELL',reason:'IT sector correction ongoing. Loss at 18.4% qualifies for meaningful LTCG offset. ML confidence high. Consider full sell to maximise harvest benefit.'},
+  //{asset:'HDFC',loss_percent:'-9.3',ml_score:'78',final_score:'78.2',recommendation:'STRONG SELL',reason:'Loss at 9.3% in banking sector. Fundamentals weak short-term. ML recommends harvesting before FY-end to offset gains.'},
+  //{asset:'WIPRO',loss_percent:'-14.2',ml_score:'33.4',final_score:'60',recommendation:'PARTIAL SELL',reason:'Moderate loss at 14.2%. ML score suggests sector may recover in Q1 FY26. Recommend 50% partial sell to balance harvest benefit with potential upside.'},
+//   {asset:'BAJAJ-AUTO',loss_percent:'-11.7',ml_score:'46.5',final_score:'59.5',recommendation:'PARTIAL SELL',reason:'Loss at 11.7% is meaningful but auto sector fundamentals remain strong. ML score suggests near-term recovery possible. Harvest 50% to capture partial benefit.'},
+//   {asset:'IDEA',loss_percent:'-7.8',ml_score:'26.2',final_score:'52.7',recommendation:'PARTIAL SELL',reason:'Loss at 7.8%. Telecom sector under pressure but limited upside expected. Partial harvest of 25% recommended to capture some tax benefit.'},
+//   {asset:'TATAMOTORS',loss_percent:'-9.3',ml_score:'29.7',final_score:'49.8',recommendation:'PARTIAL SELL',reason:'Auto sector showing mixed signals. Loss at 9.3% qualifies for partial harvest. Monitor closely for Q4 EV numbers before full sell decision.'},
+//   {asset:'ADANIPORTS',loss_percent:'-6.8',ml_score:'17.2',final_score:'41.3',recommendation:'HOLD',reason:'Loss at 6.8% is marginal. Infrastructure sector expected to recover with government capex. Hold and reassess in 30 days.'},
+//   {asset:'TITAN',loss_percent:'-6.2',ml_score:'10.9',final_score:'33.5',recommendation:'HOLD',reason:'Consumer discretionary sector soft. Loss at 6.2% is borderline. ML suggests 60% probability of recovery within 45 days. Hold recommended.'},
+//   {asset:'ASIANPAINT',loss_percent:'-8.8',ml_score:'9.6',final_score:'29.7',recommendation:'HOLD',reason:'Paint sector cyclically weak. Loss at 8.8% but strong brand fundamentals. Hold and harvest only if loss deepens beyond 12%.'},
+//   {asset:'MARUTI',loss_percent:'-5.4',ml_score:'0',final_score:'23.7',recommendation:'HOLD',reason:'Minimal loss at 5.4%. Auto recovery expected in Q1. ML score near zero — no harvest signal detected. Hold position.'},
+// ];
+
+async function loadAll(){
+  showToast('Fetching live data...');
+
+  try {
+    // 1. Get tax summary
+    const summary = await apiFetch('/tax-summary');
+
+    renderStats(summary);
+    renderGainLossChart(summary);
+    renderTaxChart(summary);
+
+    // 2. Get loss assets
+    const loss = await apiFetch('/loss-assets');
+
+    renderLossTable(loss.loss_assets.slice(0,8));
+
+    document.getElementById('totalLossAssets').textContent =
+      loss.count + ' loss assets';
+
+    document.getElementById('topLossBadge').textContent =
+      'Top ' + Math.min(8, loss.count) + ' shown';
+
+    lossAssets = loss.loss_assets;
+
+    // 3. charts
+    renderLineChart();
+
+    // Example dynamic values from backend
+const stcg = 20;  // or fetch from API later
+const ltcg = 10;  // same here
+const efficiency = Math.round(summary.savings_pct || 0);
+
+// 🔥 NOW dynamic
+drawCircProgress('circ1', stcg, cc().acc, stcg + '%', 'STCG');
+drawCircProgress('circ2', ltcg, cc().teal, ltcg + '%', 'LTCG');
+drawCircProgress('circ3', efficiency, cc().amb, efficiency + '%', 'Efficiency');
+
+    showToast('Live data loaded 🚀');
+
+    // ── generate smart alerts from live data
+    generateAlerts(summary, loss);
+
+  } catch (e) {
+    console.error(e);
+    showToast('Backend error — check API');
+  }
+}
+
+function renderStats(s){
+  const tv=Math.abs(s.total_gains)+Math.abs(s.total_losses);
+  document.getElementById('s-totalVal').textContent=fmt(tv);
+  document.getElementById('s-taxBefore').textContent=fmt(s.tax_before_harvesting);
+  document.getElementById('s-taxAfter').textContent=fmt(s.tax_after_harvesting);
+  document.getElementById('s-taxSaved').textContent=fmt(s.tax_saved);
+  const p=document.getElementById('s-savingsPct');
+  p.className='kpi-trend pos';
+  p.textContent=s.savings_pct+'% reduction';
+}
+
+// ── CIRCULAR PROGRESS ─────────────────────────────────────────
+function drawCircProgress(id,pct,color,label,sub){
+  const canvas=document.getElementById(id);
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const cx=60,cy=60,r=46,lw=10;
+  const isDark=getTheme()==='dark';
+  const trackColor=isDark?'rgba(255,255,255,0.07)':'rgba(60,80,180,0.08)';
+  const textColor=isDark?'#e8ecf5':'#131624';
+  const subColor=isDark?'#9ba3bf':'#6b7280';
+
+  let current=0;
+  const target=pct;
+  function draw(val){
+    ctx.clearRect(0,0,120,120);
+    const start=-Math.PI/2;
+    const end=start+(val/100)*2*Math.PI;
+    // Track
+    ctx.beginPath();ctx.arc(cx,cy,r,0,2*Math.PI);
+    ctx.strokeStyle=trackColor;ctx.lineWidth=lw;ctx.stroke();
+    // Arc glow (behind)
+    ctx.beginPath();ctx.arc(cx,cy,r,start,end);
+    ctx.strokeStyle=color+'33';ctx.lineWidth=lw+6;ctx.lineCap='round';ctx.stroke();
+    // Main arc
+    ctx.beginPath();ctx.arc(cx,cy,r,start,end);
+    ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.lineCap='round';ctx.stroke();
+    // Center text
+    ctx.fillStyle=textColor;ctx.font="700 18px 'JetBrains Mono',monospace";ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(label,cx,cy-4);
+    ctx.fillStyle=subColor;ctx.font="500 9px 'DM Sans',sans-serif";
+    ctx.fillText(sub,cx,cy+12);
+  }
+  function animate(){
+    current+=1.5;
+    if(current>target)current=target;
+    draw(current);
+    if(current<target)requestAnimationFrame(animate);
+  }
+  animate();
+}
+
+// ── ANIMATED LINE CHART ───────────────────────────────────────
+function renderLineChart(){
+  if(chartLine){chartLine.destroy();chartLine=null}
+  if(lineAnimHandle)cancelAnimationFrame(lineAnimHandle);
+  const canvas=document.getElementById('lineChart');
+  const ctx=canvas.getContext('2d');
+  const c=cc();
+  const isDark=getTheme()==='dark';
+
+  // Sharp angular signal data — no smoothing
+  const baseData = lossAssets
+  .sort((a,b)=>a.gain_loss_pct - b.gain_loss_pct)
+  .map(a => Math.abs(a.gain_loss_pct));
+  const labels=baseData.map((_,i)=>{const d=new Date(2024,3,1);d.setDate(d.getDate()+i*5);return d.toLocaleDateString('en-IN',{month:'short',day:'numeric'})});
+
+  const signalGrad=ctx.createLinearGradient(0,0,0,220);
+signalGrad.addColorStop(0,'rgba(79,123,255,0.4)');
+signalGrad.addColorStop(1,'rgba(79,123,255,0)');
+
+  chartLine=new Chart(ctx,{
+    type:'line',
+    data:{
+      labels,
+      datasets:[
+        {
+          label:'Signal Strength',
+          data:baseData,
+          borderColor:'#4f7bff',
+          backgroundColor:signalGrad,
+          borderWidth:2,
+          pointRadius:0,
+          
+          pointHoverRadius:4,
+          pointHoverBackgroundColor:'#4f7bff',
+          tension:0.4,
+          fill:true,
+          stepped:false
+        },
+        {
+          
+          borderColor:'rgba(240,76,90,0.5)',
+          borderWidth:1,
+          borderDash:[4,4],
+          pointRadius:0,
+          fill:false,
+          tension:0
+        }
+      ]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      animation:{
+  duration:1200,
+  easing:'easeOutQuart'
+},
+      plugins:{
+        legend:{display:false},
+        datalabels:{display:false},
+        tooltip:{
+          backgroundColor:isDark?'#1c2030':'#fff',
+          titleColor:isDark?'#e8ecf5':'#131624',
+          bodyColor:isDark?'#9ba3bf':'#6b7280',
+          borderColor:isDark?'rgba(255,255,255,0.10)':'rgba(60,80,180,0.15)',
+          borderWidth:1,padding:10,cornerRadius:8,
+          callbacks:{label:ctx=>'Signal: ₹'+ctx.parsed.y.toFixed(1)+'K'}
+        }
+      },
+      scales:{
+        x:{
+          grid:{color:isDark?'rgba(79,123,255,0.08)':'rgba(60,80,180,0.07)',lineWidth:1,drawBorder:false},
+          ticks:{color:isDark?'#4f7bff':'#3b64f5',font:{family:"'JetBrains Mono',monospace",size:9},maxTicksLimit:8},
+          border:{display:false}
+        },
+        y:{
+          grid:{color:isDark?'rgba(79,123,255,0.08)':'rgba(60,80,180,0.07)',lineWidth:1,drawBorder:false},
+          ticks:{color:isDark?'#4f7bff':'#3b64f5',font:{family:"'JetBrains Mono',monospace",size:9},callback:v=>v},
+          border:{display:false}
+        }
+      }
+    }
+  });
+
+  
+}
+
+function renderGainLossChart(s){
+  if(chartGL)chartGL.destroy();
+  const c=cc();
+  chartGL=new Chart(document.getElementById('gainLossChart'),{
+    type:'doughnut',
+    data:{labels:['Total Gains','Total Losses'],datasets:[{data:[Math.abs(s.total_gains),Math.abs(s.total_losses)],backgroundColor:[c.grn+'cc',c.red+'cc'],borderColor:[c.grn,c.red],borderWidth:2,hoverOffset:14,hoverBorderWidth:3}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:{duration:900,animateRotate:true,animateScale:true},cutout:'62%',
+      plugins:{legend:{display:true,position:'bottom',labels:{color:c.lbl,font:{family:"'DM Sans',sans-serif",size:11,weight:'500'},padding:16,usePointStyle:true,pointStyleWidth:9}},datalabels:{display:false},tooltip:{backgroundColor:c.tt,titleColor:c.ttTx,bodyColor:c.lbl,borderColor:c.ttBrd,borderWidth:1,padding:10,cornerRadius:8,callbacks:{label:ctx=>'  '+fmt(ctx.parsed)}}}}
+  });
+}
+
+function renderTaxChart(s){
+  if(chartTax)chartTax.destroy();
+  const c=cc();
+  chartTax=new Chart(document.getElementById('taxChart'),{
+    type:'bar',
+    data:{labels:['Before Harvest','After Harvest','Tax Saved'],datasets:[{data:[s.tax_before_harvesting,s.tax_after_harvesting,s.tax_saved],backgroundColor:[c.red+'99',c.grn+'99',c.acc+'99'],borderColor:[c.red,c.grn,c.acc],borderWidth:1.5,borderRadius:8,borderSkipped:false}]},
+    options:{...baseOpts(),plugins:{...baseOpts().plugins,legend:{display:false},datalabels:{display:false}}}
+  });
+}
+
+function renderLossTable(assets){
+  const rows=assets.map(a=>`<tr>
+    <td><strong>${a.ticker}</strong></td>
+    <td class="mono loss">${a.gain_loss_pct.toFixed(2)}%</td>
+    <td class="mono">${fmt(Math.abs(a.gain_loss))}</td>
+    <td class="mono">${a.current_price.toFixed(2)}</td>
+    <td>${a.quantity}</td>
+    <td><div class="sbar-wrap"><div class="sbar-bg"><div class="sbar-fill" style="width:${Math.min(100,Math.abs(a.gain_loss_pct)*2)}%"></div></div><span class="sbar-val">${Math.min(100,Math.abs(a.gain_loss_pct)*2).toFixed(0)}</span></div></td>
+  </tr>`).join('');
+  document.getElementById('topLossTable').innerHTML=`<div class="table-wrap"><table><thead><tr><th>Ticker</th><th>Loss %</th><th>Loss (₹)</th><th>Price</th><th>Qty</th><th>Urgency</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+// ── PORTFOLIO ─────────────────────────────────────────────────
+async function loadPortfolio(){
+  try {
+    const data = await apiFetch('/portfolio');
+
+    portfolioData = data.portfolio;
+
+    document.getElementById('portfolioCount').textContent =
+      portfolioData.length + ' assets';
+
+    const rows = portfolioData.map(a => `
+      <tr>
+        <td><strong>${a.ticker}</strong></td>
+        <td class="mono">${a.current_price.toFixed(2)}</td>
+        <td class="mono">${a.buy_price.toFixed(2)}</td>
+        <td>${a.quantity}</td>
+        <td class="mono ${a.gain_loss_pct >= 0 ? 'gain' : 'loss'}">
+          ${a.gain_loss_pct.toFixed(2)}%
+        </td>
+        <td class="mono ${a.gain_loss >= 0 ? 'gain' : 'loss'}">
+          ₹${a.gain_loss.toFixed(0)}
+        </td>
+        <td>${a.holding_period} days</td>
+      </tr>
+    `).join('');
+
+    document.getElementById('portfolioTable').innerHTML =
+      `<table><tbody>${rows}</tbody></table>`;
+
+  } catch (e) {
+    console.error(e);
+    showToast("Portfolio API failed");
+  }
+}
+
+// ── RECOMMENDATIONS (new card UI) ─────────────────────────────
+async function loadRecommendations(){
+  console.log("BUTTON CLICKED");
+  try {
+    const minLoss = document.getElementById('manualMinLoss').value;
+
+const data = await fetch(API + '/recommendations', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    min_loss: Number(minLoss)
+  })
+}).then(res => res.json());
+    const recs = data.recommendations;
+
+    console.log("API DATA:", recs);
+
+    if (!recs || recs.length === 0) {
+      document.getElementById('recGrid').innerHTML =
+        `<div class="loader">No recommendations found</div>`;
+      return;
+    }
+
+    document.getElementById('rc-count').textContent = recs.length;
+    // 🔥 compute stats
+const avgML = recs.reduce((s,r)=>s + Number(r.ml_score || 0), 0) / recs.length;
+
+const topLoss = Math.min(...recs.map(r => Number(r.loss_percent || 0)));
+
+const sellCount = recs.filter(r => r.recommendation?.includes("SELL")).length;
+
+// 🎯 update UI
+document.getElementById('rc-avgml').textContent = avgML.toFixed(1);
+document.getElementById('rc-toploss').textContent = topLoss.toFixed(2) + '%';
+document.getElementById('rc-sells').textContent = sellCount;
+
+    const cards = recs.map((r,i)=>`
+  <div class="rec-card ${
+    r.recommendation.includes('STRONG') ? 'sell' :
+    r.recommendation.includes('PARTIAL') ? 'par' : ''
+  }"
+  onclick="showRecInsight(
+    '${r.asset}',
+    \`${r.reason || "No analysis available"}\`,
+    '${r.recommendation}'
+  )">
+
+    <div class="rec-rank">#${i+1}</div>
+
+    <div class="rec-ticker">${r.asset}</div>
+
+    <div class="rec-loss">
+      ${Number(r.loss_percent || 0).toFixed(2)}%
+    </div>
+
+    <div class="rec-bars">
+
+      <div class="rec-bar-row">
+        <span class="rec-bar-lbl">ML</span>
+        <div class="rec-bar-bg">
+          <div class="rec-bar-fill ml" style="width:${r.ml_score}%"></div>
+        </div>
+        <span class="rec-bar-num">${r.ml_score}</span>
+      </div>
+
+      <div class="rec-bar-row">
+        <span class="rec-bar-lbl">RANK</span>
+        <div class="rec-bar-bg">
+          <div class="rec-bar-fill fin" style="width:${r.final_score}%"></div>
+        </div>
+        <span class="rec-bar-num">${r.final_score}</span>
+      </div>
+
+    </div>
+
+    <div class="rec-action">
+      <span class="pill ${
+        r.recommendation.includes('STRONG') ? 'pill-sell' :
+        r.recommendation.includes('PARTIAL') ? 'pill-par' :
+        'pill-hold'
+      }">
+        ${r.recommendation}
+      </span>
+    </div>
+
+  </div>
+`).join('');
+
+document.getElementById('recGrid').innerHTML =
+  `<div class="rec-grid">${cards}</div>`;
+
+  } catch (e) {
+    console.error("FRONTEND ERROR:", e);
+    document.getElementById('recGrid').innerHTML =
+      `<div class="loader">Failed to load recommendations</div>`;
+    showToast("Recommendations API failed");
+  }
+}
+function showRecInsight(asset,reason,rec){
+  const box=document.getElementById('recInsightBox');
+  const isSell=rec.includes('SELL');
+  const c=isSell?'var(--red)':'var(--amb)';
+  box.innerHTML=`<div class="rec-insight show">
+    <div class="rec-insight-hdr" style="color:${c}">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v4l3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      ${asset} — AI Deep Analysis
+    </div>
+    <div class="rec-insight-body">${reason}</div>
+  </div>`;
+  box.querySelector('.rec-insight').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+// ── SCENARIO ─────────────────────────────────────────────────
+async function loadLossChips(){
+  try {
+    const data = await apiFetch('/loss-assets');
+    lossAssets = data.loss_assets;
+    ddRender();
+  } catch(e){
+    console.error(e);
+    showToast("Scenario API failed");
+  }
+}
+
+function ddRender(){
+  const q = (document.getElementById('ddSearch')?.value||'').toLowerCase();
+  const list = document.getElementById('ddList');
+  if(!list) return;
+  const filtered = lossAssets.filter(a=>a.ticker.toLowerCase().includes(q));
+  if(!filtered.length){ list.innerHTML='<div style="padding:12px 14px;font-size:12px;color:var(--muted)">No results</div>'; return; }
+  list.innerHTML = filtered.map(a=>`
+    <div onclick="ddToggle('${a.ticker}')" style="display:flex;align-items:center;gap:10px;padding:7px 12px;cursor:pointer;font-size:13px;background:${selectedTickers.has(a.ticker)?'var(--accl)':'transparent'}">
+      <div style="width:14px;height:14px;border-radius:3px;border:1.5px solid ${selectedTickers.has(a.ticker)?'var(--acc)':'var(--brdm)'};background:${selectedTickers.has(a.ticker)?'var(--accl)':'transparent'};display:flex;align-items:center;justify-content:center;flex-shrink:0">
+        ${selectedTickers.has(a.ticker)?'<svg width="9" height="9" viewBox="0 0 9 9" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--acc)"><polyline points="1.5,4.5 3.5,6.5 7.5,2"/></svg>':''}
+      </div>
+      <span style="flex:1;color:${selectedTickers.has(a.ticker)?'var(--acc)':'var(--tx)'};font-weight:${selectedTickers.has(a.ticker)?'600':'400'}">${a.ticker}</span>
+      <span style="font-family:var(--font-mono);font-size:11px;color:var(--red)">${a.gain_loss_pct.toFixed(1)}%</span>
+    </div>`).join('');
+}
+
+function ddToggle(ticker){
+  selectedTickers.has(ticker) ? selectedTickers.delete(ticker) : selectedTickers.add(ticker);
+  ddUpdateTrigger(); ddRender(); ddRenderChips();
+}
+
+function ddUpdateTrigger(){
+  const n = selectedTickers.size;
+  const badge = document.getElementById('ddBadge');
+  const txt = document.getElementById('ddTriggerText');
+  if(n===0){ txt.textContent='Choose assets to harvest…'; txt.style.color='var(--tx2)'; badge.style.display='none'; }
+  else { txt.textContent = n===1 ? [...selectedTickers][0] : n+' assets selected'; txt.style.color='var(--tx)'; badge.textContent=n+' selected'; badge.style.display='inline'; }
+}
+
+function ddRenderChips(){
+  document.getElementById('ddChips').innerHTML = [...selectedTickers].map(t=>
+    `<div style="display:flex;align-items:center;gap:5px;background:var(--accl);color:var(--acc);font-size:11px;font-weight:600;padding:3px 8px 3px 10px;border-radius:12px">
+      ${t}<span onclick="ddToggle('${t}')" style="cursor:pointer;font-size:14px;line-height:1;opacity:.7;margin-left:2px">×</span>
+    </div>`).join('');
+}
+
+function toggleDD(){
+  const body = document.getElementById('ddBody');
+  const chevron = document.getElementById('ddChevron');
+  const isOpen = body.style.display !== 'none';
+  body.style.display = isOpen ? 'none' : 'block';
+  chevron.style.transform = isOpen ? '' : 'rotate(180deg)';
+  if(!isOpen){ document.getElementById('ddSearch').value=''; ddRender(); setTimeout(()=>document.getElementById('ddSearch').focus(),50); }
+}
+
+function ddFilter(){ ddRender(); }
+function ddClearAll(){ selectedTickers.clear(); ddUpdateTrigger(); ddRender(); ddRenderChips(); }
+
+async function runSimulation(){
+  if(!selectedTickers.size){
+    showToast('Select at least one ticker');
+    return;
+  }
+
+  const sel = [...selectedTickers];
+
+  // ✅ use REAL backend data
+  const harvested = lossAssets
+    .filter(a => sel.includes(a.ticker))
+    .reduce((sum, a) => sum + Math.abs(a.gain_loss), 0);
+
+  const taxBefore = 285000; // you can later fetch this from API
+  const taxAfter = Math.max(0, taxBefore - (harvested * 0.15));
+  const taxSaved = taxBefore - taxAfter;
+
+  const data = {
+    selected_tickers: sel,
+    harvested_losses: harvested,
+    net_taxable_gain: 1900000 - harvested,
+    tax_before: taxBefore,
+    tax_after: taxAfter,
+    tax_saved: taxSaved
+  };
+
+  document.getElementById('simResult').style.display = 'block';
+
+  document.getElementById('simResult').innerHTML = `
+    <div class="sim-row"><span>Selected assets</span>
+      <strong>${data.selected_tickers.join(', ')}</strong>
+    </div>
+    <div class="sim-row"><span>Harvested losses</span>
+      <span class="mono loss">${fmt(data.harvested_losses)}</span>
+    </div>
+    <div class="sim-row"><span>Net taxable gain</span>
+      <span class="mono">${fmt(data.net_taxable_gain)}</span>
+    </div>
+    <div class="sim-row"><span>Tax before</span>
+      <span class="mono">${fmt(data.tax_before)}</span>
+    </div>
+    <div class="sim-row"><span>Tax after</span>
+      <span class="mono">${fmt(data.tax_after)}</span>
+    </div>
+    <div class="sim-row" style="border-top:1px solid var(--brd);padding-top:7px;margin-top:3px">
+      <span>Tax saved</span>
+      <span class="sim-saved">${fmt(data.tax_saved)}</span>
+    </div>
+  `;
+
+  renderScenChart(data);
+}
+
+function renderScenChart(data){
+  if(chartScen)chartScen.destroy();
+  const c=cc();
+  chartScen=new Chart(document.getElementById('scenarioChart'),{type:'bar',data:{labels:['Tax Before','Tax After','Tax Saved'],datasets:[{data:[data.tax_before,data.tax_after,data.tax_saved],backgroundColor:[c.red+'99',c.grn+'99',c.acc+'99'],borderColor:[c.red,c.grn,c.acc],borderWidth:1.5,borderRadius:8,borderSkipped:false}]},options:{...baseOpts(),plugins:{...baseOpts().plugins,legend:{display:false}}}});
+}
+
+// ── PARTIAL SELL ──────────────────────────────────────────────
+function populatePartialSelect(){
+  const sel=document.getElementById('partialTicker');
+  sel.innerHTML=lossAssets.map(a=>`<option value="${a.ticker}">${a.ticker} (${a.gain_loss_pct.toFixed(1)}%)</option>`).join('');
+}
+
+async function loadPartialSell(){
+  const ticker=document.getElementById('partialTicker').value;
+  const asset=lossAssets.find(a=>a.ticker===ticker);
+  if(!asset)return;
+  const loss=Math.abs(asset.gain_loss);
+  const vals={25:Math.round(loss*.25*.15),50:Math.round(loss*.50*.15),100:Math.round(loss*1*.15)};
+  document.getElementById('frac25-val').textContent=fmt(vals[25]);
+  document.getElementById('frac50-val').textContent=fmt(vals[50]);
+  document.getElementById('frac100-val').textContent=fmt(vals[100]);
+  ['frac25','frac50','frac100'].forEach(id=>document.getElementById(id).classList.remove('best'));
+  document.getElementById('frac100').classList.add('best');
+  document.getElementById('fracGrid').style.display='grid';
+  document.getElementById('fracRecommend').style.display='block';
+  document.getElementById('fracRecommend').innerHTML=`<strong>Optimal:</strong> Sell 100% of ${ticker} — saves ${fmt(vals[100])}`;
+  renderFracChart(ticker,vals);
+}
+
+function renderFracChart(ticker,vals){
+  if(chartFrac)chartFrac.destroy();
+  const c=cc();
+  chartFrac=new Chart(document.getElementById('fracChart'),{type:'bar',data:{labels:['Sell 25%','Sell 50%','Sell 100%'],datasets:[{label:'Tax Saved ('+ticker+')',data:[vals[25],vals[50],vals[100]],backgroundColor:[c.teal+'55',c.teal+'88',c.teal+'cc'],borderColor:c.teal,borderWidth:1.5,borderRadius:8,borderSkipped:false}]},options:{...baseOpts(),plugins:{...baseOpts().plugins,legend:{display:false}}}});
+}
+
+// ── TOAST ─────────────────────────────────────────────────────
+let toastT;
+function showToast(msg){
+  const t=document.getElementById('toast');
+  if(!t)return;
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+// ── ALERT SYSTEM ──────────────────────────────────────────────
+let alertsVisible=true;
+
+function toggleAlerts(){
+  alertsVisible=!alertsVisible;
+  document.getElementById('alertPanel').style.display=alertsVisible?'flex':'none';
+}
+
+function dismissAlert(btn){
+  const item=btn.closest('.alert-item');
+  item.style.transition='opacity .25s,transform .25s';
+  item.style.opacity='0';
+  item.style.transform='translateX(20px)';
+  setTimeout(()=>{
+    item.remove();
+    updateAlertBell();
+  },250);
+}
+
+function updateAlertBell(){
+  const count=document.querySelectorAll('#alertPanel .alert-item').length;
+  document.getElementById('alertCount').textContent=count;
+  const hasCritical=document.querySelector('#alertPanel .alert-item.red');
+  document.getElementById('alertBellDot').classList.toggle('active',!!hasCritical);
+}
+
+function generateAlerts(summary, lossData){
+  const alerts=[];
+  const assets=lossData.loss_assets||[];
+  const taxSaved=summary.tax_saved||0;
+  const taxBefore=summary.tax_before_harvesting||0;
+  const totalLoss=Math.abs(summary.total_losses||0);
+  const totalGains=summary.total_gains||0;
+  const savingsPct=summary.savings_pct||0;
+  const month=new Date().getMonth(); // 0=Jan … 11=Dec
+  const fyEndUrgent=month>=1&&month<=2; // Feb–Mar = FY-end window
+
+  // ── CRITICAL: large tax saving opportunity
+  if(taxSaved>=50000){
+    alerts.push({type:'red',
+      msg:`${fmt(taxSaved)} tax-saving opportunity detected — harvest now to reduce liability by ${savingsPct.toFixed(1)}%`});
+  }
+
+  // ── CRITICAL: FY-end urgency (Feb–Mar)
+  if(fyEndUrgent&&taxSaved>0){
+    alerts.push({type:'red',
+      msg:`FY-end alert — only ${month===1?'weeks':'days'} left to harvest losses before March 31 deadline`});
+  }
+
+  // ── CRITICAL: assets with loss > 20% → strong sell, sorted by worst first
+  const strongSells=assets
+    .filter(a=>Math.abs(a.gain_loss_pct)>20)
+    .sort((a,b)=>a.gain_loss_pct-b.gain_loss_pct);
+  strongSells.slice(0,2).forEach(a=>{
+    const lossAmt=fmt(Math.abs(a.gain_loss));
+    alerts.push({type:'red',
+      msg:`${a.ticker} down ${Math.abs(a.gain_loss_pct).toFixed(1)}% (${lossAmt} loss) → Strong sell recommended`});
+  });
+
+  // ── WARNING: moderate loss 10–20% → partial harvest, sorted by impact
+  const partials=assets
+    .filter(a=>{const p=Math.abs(a.gain_loss_pct);return p>=10&&p<=20;})
+    .sort((a,b)=>a.gain_loss-b.gain_loss);
+  partials.slice(0,2).forEach(a=>{
+    alerts.push({type:'yellow',
+      msg:`${a.ticker} at ${Math.abs(a.gain_loss_pct).toFixed(1)}% loss — consider partial harvest to offset gains`});
+  });
+
+  // ── WARNING: moderate tax saving (₹10k–₹50k) — not yet critical
+  if(taxSaved>=10000&&taxSaved<50000){
+    alerts.push({type:'yellow',
+      msg:`${fmt(taxSaved)} harvestable tax saving available — review loss candidates`});
+  }
+
+  // ── WARNING: gains heavily outweigh losses — missed opportunity risk
+  if(totalGains>0&&totalLoss>0&&totalGains/totalLoss>5){
+    alerts.push({type:'yellow',
+      msg:`Gains (${fmt(totalGains)}) far exceed losses — maximise harvest before FY close`});
+  }
+
+  // ── INFO: portfolio scan summary
+  if(assets.length>0){
+    const worstPct=Math.abs(assets[0].gain_loss_pct).toFixed(1);
+    alerts.push({type:'green',
+      msg:`${assets.length} loss asset${assets.length>1?'s':''} found — worst performer at ${worstPct}% down`});
+  } else {
+    alerts.push({type:'green',msg:'No loss assets detected — portfolio is fully in profit'});
+  }
+
+  // ── INFO: data refresh timestamp
+  const time=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true});
+  alerts.push({type:'green',msg:`Live data refreshed at ${time} — prices reflect current market`});
+
+  // Sort: red → yellow → green, cap at 5
+  const order={red:0,yellow:1,green:2};
+  renderAlerts(alerts.sort((a,b)=>order[a.type]-order[b.type]).slice(0,5));
+}
+
+// ── AUTO-REFRESH alerts every 60 seconds ──────────────────────
+setInterval(()=>{
+  Promise.all([
+    fetch(API+'/tax-summary').then(r=>r.json()),
+    fetch(API+'/loss-assets').then(r=>r.json())
+  ]).then(([summary,loss])=>generateAlerts(summary,loss)).catch(()=>{});
+},60000);
+
+function renderAlerts(alerts){
+  const panel=document.getElementById('alertPanel');
+  panel.innerHTML=alerts.map((a,i)=>`
+    <div class="alert-item ${a.type}" style="animation-delay:${i*0.07}s">
+      <div class="alert-dot"></div>
+      <span class="alert-msg">${a.msg}</span>
+      <button class="alert-dismiss" onclick="dismissAlert(this)" title="Dismiss">✕</button>
+    </div>
+  `).join('');
+  updateAlertBell();
+}
+
+// ── TICKER TAPE DATA ─────────────────────────────────────────
+const tickerData=[
+  {sym:'NIFTY 50',price:'22,147.90',chg:'+0.42%',up:true},
+  {sym:'SENSEX',price:'73,088.33',chg:'+0.38%',up:true},
+  {sym:'RELIANCE',price:'2,842.15',chg:'+1.2%',up:true},
+  {sym:'TCS',price:'3,780.40',chg:'-0.3%',up:false},
+  {sym:'INFY',price:'1,423.50',chg:'-1.8%',up:false},
+  {sym:'HDFC BANK',price:'1,690.00',chg:'+0.6%',up:true},
+  {sym:'WIPRO',price:'410.20',chg:'-1.4%',up:false},
+  {sym:'ZOMATO',price:'192.40',chg:'-2.1%',up:false},
+  {sym:'PAYTM',price:'480.00',chg:'-3.5%',up:false},
+  {sym:'BAJAJ-AUTO',price:'7,820.00',chg:'-1.2%',up:false},
+  {sym:'TITAN',price:'3,512.00',chg:'+2.1%',up:true},
+  {sym:'ASIANPAINT',price:'3,210.00',chg:'+0.5%',up:true},
+  {sym:'MARUTI',price:'10,450.00',chg:'+0.8%',up:true},
+  {sym:'BANK NIFTY',price:'47,320.15',chg:'+0.55%',up:true},
+  {sym:'GOLD',price:'₹71,240',chg:'+0.2%',up:true},
+  {sym:'USD/INR',price:'83.42',chg:'-0.1%',up:false},
+];
+
+function buildTickerTape(){
+  const inner=document.getElementById('tickerTape');
+  const items=[...tickerData,...tickerData]; // duplicate for seamless loop
+  inner.innerHTML=items.map(t=>`
+    <span class="tick-item">
+      <span class="tick-sym">${t.sym}</span>
+      <span class="tick-price">${t.price}</span>
+      <span class="tick-chg ${t.up?'up':'dn'}">${t.chg}</span>
+    </span>`).join('');
+}
+
+// ── SIDEBAR CLOCK ─────────────────────────────────────────────
+function updateClock(){
+  const el=document.getElementById('sbClock');
+  if(el)el.textContent=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+}
+setInterval(updateClock,1000);
+updateClock();
+
+// ── PARTICLE SYSTEM ───────────────────────────────────────────
+(function initParticles(){
+  const canvas=document.getElementById('particleCanvas');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  let W=canvas.width=window.innerWidth,H=canvas.height=window.innerHeight;
+  window.addEventListener('resize',()=>{W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight});
+  const N=55;
+  const pts=Array.from({length:N},()=>({
+    x:Math.random()*W,y:Math.random()*H,
+    vx:(Math.random()-.5)*.35,vy:(Math.random()-.5)*.35,
+    r:Math.random()*1.5+.5
+  }));
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    const isDark=document.documentElement.getAttribute('data-theme')!=='light';
+    const dotColor=isDark?'rgba(79,123,255,0.55)':'rgba(59,100,245,0.35)';
+    const lineColor=isDark?'rgba(79,123,255,':'rgba(59,100,245,';
+    pts.forEach(p=>{
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.x<0||p.x>W)p.vx*=-1;
+      if(p.y<0||p.y>H)p.vy*=-1;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=dotColor;ctx.fill();
+    });
+    for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){
+      const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y;
+      const dist=Math.sqrt(dx*dx+dy*dy);
+      if(dist<130){
+        ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);
+        ctx.strokeStyle=lineColor+(1-dist/130)*0.18+')';ctx.lineWidth=.6;ctx.stroke();
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ── ML PREDICTOR ──────────────────────────────────────────────
+async function runMLPredict(){
+  const fields=['gain_loss_pct','rolling_volatility','daily_return','quantity','holding_period'];
+  const data={};
+  for(const f of fields){
+    const el=document.getElementById('ml-'+f);
+    data[f]=parseFloat(el.value)||0;
+  }
+
+  const btn=document.querySelector('#sec-mlpredictor .btn-primary');
+  btn.disabled=true;
+  btn.textContent='Predicting…';
+
+  try{
+    const res=await fetch('http://localhost:5000/predict-score',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(data)
+    });
+    if(!res.ok)throw new Error(res.statusText);
+    const json=await res.json();
+    const score=parseFloat(json.score)||0;
+
+    // Show result, hide placeholder
+    document.getElementById('mlPlaceholderCard').style.display='none';
+    const card=document.getElementById('mlResultCard');
+    card.style.display='flex';
+
+    // Score number
+    document.getElementById('mlScoreNum').textContent=score.toFixed(1);
+
+    // Score bar
+    document.getElementById('mlScoreBar').style.width=Math.min(100,score)+'%';
+
+    // Recommendation badge
+    const badge=document.getElementById('mlRecBadge');
+    if(score>70){
+      badge.textContent='SELL — Harvest Now';
+      badge.style.cssText='padding:8px 22px;border-radius:30px;font-size:13px;font-weight:700;letter-spacing:.05em;margin-top:4px;background:var(--grnl);color:var(--grn);border:1px solid var(--grn)';
+    } else if(score>=40){
+      badge.textContent='HOLD — Monitor';
+      badge.style.cssText='padding:8px 22px;border-radius:30px;font-size:13px;font-weight:700;letter-spacing:.05em;margin-top:4px;background:var(--ambl);color:var(--amb);border:1px solid var(--amb)';
+    } else {
+      badge.textContent='SELL — Consider Exit';
+      badge.style.cssText='padding:8px 22px;border-radius:30px;font-size:13px;font-weight:700;letter-spacing:.05em;margin-top:4px;background:var(--redl);color:var(--red);border:1px solid var(--red)';
+    }
+
+    // Input echo
+    document.getElementById('mlInputEcho').innerHTML=
+      `Loss %: ${data.gain_loss_pct}  |  Volatility: ${data.rolling_volatility}<br>`+
+      `Daily Return: ${data.daily_return}  |  Qty: ${data.quantity}  |  Holding: ${data.holding_period}d`;
+
+    showToast(`ML Score: ${score.toFixed(1)}`);
+  }catch(e){
+    showToast('Prediction failed — check backend');
+    console.error(e);
+  }finally{
+    btn.disabled=false;
+    btn.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><polygon points="5 3 19 12 5 21 5 3" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg> Predict Score';
+  }
+}
+
+
+document.addEventListener('DOMContentLoaded',()=>{
+  buildTickerTape();
+  loadAll();
+  document.querySelectorAll('.kpi-card').forEach(card=>{
+    card.addEventListener('mousemove',e=>{
+      const r=card.getBoundingClientRect();
+      const x=(e.clientX-r.left)/r.width-.5;
+      const y=(e.clientY-r.top)/r.height-.5;
+      card.style.transform=`perspective(600px) rotateY(${x*10}deg) rotateX(${-y*10}deg) translateY(-3px) scale(1.02)`;
+    });
+    card.addEventListener('mouseleave',()=>{
+      card.style.transform='';
+    });
+  });
+});
+</script>
+</body>
+</html>
